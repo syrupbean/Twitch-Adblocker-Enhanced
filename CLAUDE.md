@@ -1,0 +1,38 @@
+# Updating this script with Claude
+
+`vaft-enhanced.user.js` is a Twitch ad-blocking userscript that the owner installs in Tampermonkey. It is based on
+Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and next steps in plain language.
+
+## Rules
+
+- The current version is considered stable. Change only what was asked for. No refactoring, reformatting or clean-up.
+- Never remove or weaken ad blocking. If a request needs a change to ad detection or stripping (`processM3U8`,
+  `stripAdSegments`, `hasAdTags`, the `AdSignifiers` list and similar), say so first.
+- The owner prefers Source quality.
+- Keep the file name `vaft-enhanced.user.js`. Tampermonkey needs the `.user.js` ending.
+- The script uses Windows line endings (CRLF). Keep them, or the diff shows every line as changed.
+- Functions listed as `${name.toString()}` in the worker template run inside a web worker. They can only use what the
+  worker has, and any new helper they call must be added to that list.
+- Keep all copyright and credit notices in `LICENSE`, `NOTICE.md`, `README.md` and the script header.
+
+## Making an update
+
+1. Run the tests before changing anything: `node vaft-tests/run-tests.mjs` (needs Node 18+, no install step).
+   One test is marked `todo` and one is skipped; that is expected. There should be 0 failures.
+2. Make the change. For a bug, add a test that fails first.
+3. Raise the version number in every place it appears:
+   - script: `@version`, the comment beside `ourTwitchAdSolutionsVersion`, and the "loading" console message
+   - `README.md` (two places), `NOTICE.md` (two places) and the last line of `LICENSE`
+   - `@name`: take the version number out for good. Tampermonkey can treat a new name as a separate script.
+   - Leave version numbers in the script's other comments alone. They record when something was changed.
+4. Run the tests again, and check that `git diff --stat` shows only the lines you meant to change.
+5. Open a pull request against `main` that says what changed and what was not tested. Do not push to `main` or merge
+   it; the owner approves it.
+
+The tests use simulated Twitch responses. Passing them does not prove that something works on live Twitch, so say that.
+
+## After the owner merges
+
+The owner opens `vaft-enhanced.user.js` on GitHub, copies it, and pastes it over the existing script in Tampermonkey.
+There is no automatic updating: that needs a public repository plus `@updateURL` and `@downloadURL` lines in the script
+header, and neither is in place. Do not make the repository public or add those lines unless the owner asks.

@@ -1,0 +1,9 @@
+{
+  "name": "vaft-tests",
+  "private": true,
+  "type": "module",
+  "description": "Regression tests for the TwitchAdSolutions vaft userscript. No dependencies; needs Node 18+.",
+  "scripts": {
+    "test": "node run-tests.mjs"
+  }
+}

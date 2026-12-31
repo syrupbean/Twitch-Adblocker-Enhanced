@@ -95,6 +95,18 @@ When a newer version becomes available:
 4. If necessary, disable or remove the previous duplicate installation.
 5. Refresh Twitch.
 
+### Updating with Claude
+
+The repository owner can ask Claude to update the script:
+
+1. Start a Claude chat that has GitHub linked and access to this repository.
+2. Describe the change, for example: *"In syrupbean/Twitch-Adblocker, fix this problem: ..."*
+3. Claude makes the change, runs the tests, and opens a pull request.
+4. Review and merge the pull request.
+5. Open [`vaft-enhanced.user.js`](vaft-enhanced.user.js), copy its contents, and paste them over the existing script in Tampermonkey.
+
+Claude's instructions are in [CLAUDE.md](CLAUDE.md), and the tests are in [vaft-tests](vaft-tests).
+
 Avoid running multiple copies of TwitchAdSolutions or other competing vaft modifications simultaneously. Duplicate scripts can interfere with player control.
 
 ---
