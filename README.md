@@ -51,7 +51,7 @@ Install the extension for your browser.
 
 Download the following script from this repository:
 
-`TwitchAdSolutions-vaft-Enhanced-68_19_13_user.js`
+[`vaft-enhanced.user.js`](vaft-enhanced.user.js)
 
 ### Step 3 — Install the script
 
@@ -89,7 +89,7 @@ The script runs at `document-start`, so it should be allowed to execute as early
 
 When a newer version becomes available:
 
-1. Download the updated `.user.js` file.
+1. Download the updated `vaft-enhanced.user.js` file.
 2. Open it through your userscript manager.
 3. Confirm the update if prompted.
 4. If necessary, disable or remove the previous duplicate installation.
@@ -110,29 +110,34 @@ To access these settings:
 3. Select the **Console** tab.
 4. Enter the desired configuration command.
 
-For example, to disable offline auto-refresh:
-
-```javascript
-localStorage.setItem('twitchAdSolutions_offlineAutoRefresh', 'false');
-```
-
-To re-enable it:
+For example, to turn on offline auto-refresh, which is off by default:
 
 ```javascript
 localStorage.setItem('twitchAdSolutions_offlineAutoRefresh', 'true');
 ```
 
+To turn it off again:
+
+```javascript
+localStorage.setItem('twitchAdSolutions_offlineAutoRefresh', 'false');
+```
+
+Refresh Twitch after changing a setting.
+
 ### Available configuration options
 
-| Setting | Purpose |
-|---|---|
-| `twitchAdSolutions_offlineAutoRefresh` | Enables or disables automatic refresh after an offline event. |
-| `twitchAdSolutions_streamEndReload` | Controls player reload recovery when a stream ends. |
-| `twitchAdSolutions_streamEndPageReload` | Controls page reload recovery when Twitch fails to show its offline screen. |
-| `twitchAdSolutions_updateCheck` | Controls the periodic update check. |
-| `twitchAdSolutions_errorRecovery` | Controls player error recovery. |
-| `twitchAdSolutions_hideAdOverlay` | Hides the script's ad-status overlay. |
-| `twitchAdSolutions_disablePostBreakWedge` | Disables post-ad video-wedge recovery. |
+| Setting | Default | Purpose |
+|---|---|---|
+| `twitchAdSolutions_alwaysSource` | `false` | Always use Source quality, whatever quality is saved. |
+| `twitchAdSolutions_offlineAutoRefresh` | `false` | Automatic refresh after an offline event. |
+| `twitchAdSolutions_streamEndReload` | `true` | Player reload recovery when a stream ends. |
+| `twitchAdSolutions_streamEndPageReload` | `true` | Page reload recovery when Twitch fails to show its offline screen. |
+| `twitchAdSolutions_updateCheck` | `true` | Daily check for a newer version of Helli24's original script (see the note below). |
+| `twitchAdSolutions_errorRecovery` | `true` | Player error recovery. |
+| `twitchAdSolutions_hideAdOverlay` | `false` | Hides the script's ad-status overlay. |
+| `twitchAdSolutions_disablePostBreakWedge` | `false` | Turns off post-ad video-wedge recovery. |
+
+**Update check:** The "Update available" console message refers to Helli24's original script, not this version. Installing that update would give you the original without the Enhanced Offline changes. Set `twitchAdSolutions_updateCheck` to `false` to hide the message.
 
 **Important:** These options are optional. The script uses its built-in defaults when no override is configured. Changing settings may affect playback recovery behavior.
 
@@ -192,7 +197,7 @@ Copyright and ownership of the original code, libraries, concepts, and third-par
 
 The copyright notice above applies only to the original modifications and enhancements made for this Enhanced Offline version. It does not claim ownership of the upstream TwitchAdSolutions project or any third-party components.
 
-No standalone license for this combined build is specified here. Before redistributing or modifying upstream components, review their respective licenses and preserve all required copyright and attribution notices.
+The Enhanced Offline modifications are available under the MIT License. The upstream TwitchAdSolutions project is also under the MIT License, Copyright (c) 2020-present TwitchAdSolutions Contributors. Both notices are in [LICENSE](LICENSE), and attribution details are in [NOTICE.md](NOTICE.md). Keep all copyright and attribution notices when redistributing.
 
 ---
 
