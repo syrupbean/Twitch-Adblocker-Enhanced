@@ -8,6 +8,9 @@ Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and n
 - The current version is considered stable. Change only what was asked for. No refactoring, reformatting or clean-up.
 - Never remove or weaken ad blocking. If a request needs a change to ad detection or stripping (`processM3U8`,
   `stripAdSegments`, `hasAdTags`, the `AdSignifiers` list and similar), say so first.
+- Do not make the `twitch-maf-ad` or `twitch-trigger` markers match in any attribute order. Both appear on ad-free streams,
+  so the script would treat every stream as a permanent ad break.
+- Before adding or changing an ad marker, compare with the current Helli24 and ryanbr versions of TwitchAdSolutions.
 - The owner prefers Source quality.
 - Keep the file name `vaft-enhanced.user.js`. Tampermonkey needs the `.user.js` ending.
 - The script uses Windows line endings (CRLF). Keep them, or the diff shows every line as changed.
@@ -18,7 +21,7 @@ Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and n
 ## Making an update
 
 1. Run the tests before changing anything: `node vaft-tests/run-tests.mjs` (needs Node 18+, no install step).
-   One test is marked `todo` and one is skipped; that is expected. There should be 0 failures.
+   One test is skipped; that is expected. There should be 0 failures.
 2. Make the change. For a bug, add a test that fails first.
 3. Raise the version number in every place it appears:
    - script: `@version`, the comment beside `ourTwitchAdSolutionsVersion`, and the "loading" console message

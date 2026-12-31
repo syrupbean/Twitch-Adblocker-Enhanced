@@ -50,7 +50,8 @@ unchanged from the first version of this suite and pass on 68.19.3, 68.19.12 and
   keep passing while the real script breaks.
 * **Not covered:** the page-side player lookup (React internals), the DOM/overlay code, Tampermonkey itself, and anything
   that needs a real browser. Those need a manual check on a live stream.
-* One test is `todo`: the `twitch-maf-ad` / `twitch-trigger` markers only match when `CLASS` is the first attribute.
+* `twitch-maf-ad` and `twitch-trigger` are deliberately not detected as Twitch writes them: both also appear during normal,
+  ad-free streaming. A test guards this.
 
 ## Adding real playlists
 
