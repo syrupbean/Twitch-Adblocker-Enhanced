@@ -1,6 +1,8 @@
-# TwitchAdSolutions (vaft) — Enhanced Offline
+# Twitch Adblocker Enhanced
 
-**Version 68.19.13**
+**Version 68.19.16**
+
+*Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
 An enhanced community-maintained version of the TwitchAdSolutions `vaft` userscript, built on Helli24's work with additional playback recovery, stream-end detection, quality restoration, and reliability improvements.
 
@@ -10,7 +12,7 @@ An enhanced community-maintained version of the TwitchAdSolutions `vaft` userscr
 
 ## Overview
 
-TwitchAdSolutions (vaft) — Enhanced Offline builds upon the original vaft implementation with additional functionality intended to improve Twitch playback reliability.
+Twitch Adblocker Enhanced builds upon the original vaft implementation with additional functionality intended to improve Twitch playback reliability.
 
 In addition to the underlying ad-handling functionality, this version includes improvements for detecting when streams end, recovering from playback problems, and restoring video quality after player interruptions.
 
@@ -227,8 +229,8 @@ Use at your own discretion.
 
 | Field | Details |
 |---|---|
-| Project | TwitchAdSolutions (vaft) — Enhanced Offline |
-| Version | 68.19.13 |
+| Project | Twitch Adblocker Enhanced |
+| Version | 68.19.16 |
 | Script format | JavaScript userscript |
 | Namespace | `https://github.com/Helli24/TwitchAdSolutions` |
 | Primary platform | Twitch |
