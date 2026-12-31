@@ -1,0 +1,122 @@
+# MIT License
+
+**Copyright © 2026 syrupbean. All rights reserved for original Enhanced Offline modifications.**
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to use, reproduce, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the conditions outlined below.
+
+## 1. Permission and Usage Rights
+
+Permission is hereby granted to any individual or organization obtaining a copy of this Software to:
+
+- Use the Software for personal, educational, or commercial purposes.
+- Copy and redistribute the Software in its original or modified form.
+- Modify, adapt, and improve the Software.
+- Incorporate portions of the Software into other projects.
+- Create and distribute derivative works based on the Software.
+- Publish modified versions, provided the applicable copyright and license notices are retained.
+- Use the Software in private or public projects.
+
+These permissions are granted without requiring additional payment or royalties to syrupbean.
+
+## 2. Copyright and Attribution
+
+Copyright © 2026 syrupbean applies specifically to the original modifications, enhancements, improvements, and integration work contributed to the Enhanced Offline version.
+
+The original TwitchAdSolutions project, upstream implementations, third-party code, libraries, concepts, and contributions remain the intellectual property of their respective authors and copyright holders.
+
+This license does not transfer ownership of any third-party work to syrupbean.
+
+All original copyright notices, license notices, acknowledgements, and attribution requirements applicable to incorporated third-party components must be preserved.
+
+## 3. Third-Party Contributions and Acknowledgements
+
+This project builds upon existing community-developed work and benefits from the contributions, research, and development efforts of multiple individuals and projects.
+
+The following contributors and projects are acknowledged:
+
+- **Helli24 — TwitchAdSolutions:** Original vaft foundation and upstream development.
+- **cleanlock — VideoAdBlockForTwitch:** Original project origins and related contributions.
+- **ryanbr:** Referenced implementations and fixes incorporated into parts of the project.
+- **Purple AdBlock:** Backup-player probing concepts and related research.
+- **TTV-AB:** Referenced backup-player handling, codec handling, playlist parsing, and playback recovery concepts.
+- **GosuDRM:** Referenced playback recovery and codec-related concepts.
+- **syrupbean:** Enhanced Offline modifications, reliability improvements, integration work, and additional functionality.
+
+Acknowledgement of these contributors does not imply that they endorse, maintain, or officially support this particular version.
+
+Third-party components remain subject to their respective licenses. Where a third-party license imposes additional requirements, those requirements take precedence for the applicable component.
+
+## 4. Redistribution Requirements
+
+Anyone redistributing this Software, whether in its original or modified form, must:
+
+- Retain applicable original copyright notices.
+- Include the applicable license text.
+- Preserve required third-party acknowledgements.
+- Avoid misrepresenting the original authorship of upstream contributions.
+- Respect the licensing conditions of incorporated third-party components.
+
+Redistributors may modify, rename, or further develop the Software. However, they must not remove or misrepresent legally required attribution.
+
+## 5. Modifications and Derivative Works
+
+You are permitted to modify, improve, adapt, and develop derivative versions of the Enhanced Offline Software.
+
+Such modifications may include, but are not limited to:
+
+- Playback recovery improvements.
+- Stream-end and offline detection.
+- Video quality restoration.
+- Player stability improvements.
+- Backup-player handling.
+- Playlist and stream handling.
+- Performance and reliability enhancements.
+- Additional configuration options.
+
+Developers distributing modified versions must retain applicable upstream notices and comply with all relevant licensing conditions.
+
+Modifications created independently by other developers remain attributable to their respective authors unless otherwise agreed.
+
+## 6. No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NONINFRINGEMENT, ACCURACY, RELIABILITY, OR AVAILABILITY.
+
+IN NO EVENT SHALL THE AUTHORS, COPYRIGHT HOLDERS, OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## 7. Limitation of Liability
+
+The authors and contributors make no guarantees regarding the continued functionality, compatibility, performance, or availability of the Software.
+
+The Software may require modifications when Twitch changes its website, streaming infrastructure, video player, or related technologies.
+
+Users assume responsibility for their use, modification, installation, and distribution of the Software.
+
+## 8. Independent Project and Disclaimer
+
+TwitchAdSolutions (vaft) — Enhanced Offline is an unofficial, independently maintained community modification.
+
+This project is not affiliated with, endorsed by, sponsored by, or officially supported by Twitch Interactive, Amazon, or any of their subsidiaries or affiliates.
+
+All third-party product names, trademarks, project names, and references belong to their respective owners.
+
+## 9. License Scope
+
+This MIT license applies to original work contributed by syrupbean, subject to the licensing conditions and rights associated with incorporated upstream and third-party components.
+
+Nothing in this license should be interpreted as granting rights to third-party materials beyond those permitted by their respective copyright holders and licenses.
+
+## 10. Preservation of Notices
+
+All copies or substantial portions of the Software must include the applicable copyright notices and permission notices.
+
+Where required by third-party licenses, their corresponding license texts and attribution notices must also accompany redistributed copies.
+
+---
+
+**Copyright © 2026 syrupbean — Enhanced Offline Modifications.**
+
+**License:** MIT (for original contributions, subject to applicable third-party licensing requirements).
+
+**Project:** TwitchAdSolutions (vaft) — Enhanced Offline.
+
+**Version:** 68.19.13.
