@@ -31,13 +31,14 @@ test('every known ad marker style is detected', () => {
     for (const [label, range] of Object.entries(cases)) assert.equal(hasAdTags(base(range)), true, label);
 });
 
-// KNOWN FRAGILITY (found while writing these tests). The maf-ad / trigger markers only match when CLASS is the
-// first attribute on the DATERANGE line. If Twitch emits ID first, they silently stop matching. Marked "todo" so it
-// is listed in every run but does not fail it; remove `todo` once the signifiers are made order-independent.
-test('twitch-maf-ad / twitch-trigger are detected whatever the attribute order', { todo: 'signifiers require CLASS to be the first attribute' }, () => {
+// DO NOT "fix" the maf-ad / trigger signifiers to match in any attribute order. An earlier version of this file called
+// that a gap; it is not. ryanbr/TwitchAdSolutions (v68.5.44 notes) measured 4,664 real playlists: Twitch always writes
+// ID first, twitch-trigger is on every playlist, and twitch-maf-ad is on many ad-free ones. Matching them would make
+// the script treat every stream as a permanent ad break.
+test('twitch-maf-ad / twitch-trigger, written the way Twitch writes them (ID first), are NOT treated as ads', () => {
     for (const cls of ['twitch-maf-ad', 'twitch-trigger']) {
         const line = `#EXT-X-DATERANGE:ID="x",CLASS="${cls}",START-DATE="${new Date(T0).toISOString()}"`;
-        assert.equal(hasAdTags(playlist({ segs: repeat('live', 2), ranges: [line] })), true, cls + ' with ID first');
+        assert.equal(hasAdTags(playlist({ segs: repeat('live', 8), ranges: [line] })), false, cls);
     }
 });
 
