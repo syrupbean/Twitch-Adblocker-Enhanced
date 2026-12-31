@@ -1,134 +1,219 @@
 # TwitchAdSolutions (vaft) — Enhanced Offline
 
-**Version:** `68.19.13`  
-**Script file:** `TwitchAdSolutions-vaft-Enhanced-68_19_13_user.js`
+**Version 68.19.13**
 
-A community-derived Twitch userscript based on the **vaft** approach from Helli24's TwitchAdSolutions project. This enhanced build combines ad-handling logic with additional playback-recovery and stream-offline handling.
+An enhanced community-maintained version of the TwitchAdSolutions `vaft` userscript, built on Helli24's work with additional playback recovery, stream-end detection, quality restoration, and reliability improvements.
 
-> **Important:** This is an unofficial, community-maintained userscript. It is not affiliated with, endorsed by, or supported by Twitch. Twitch changes its player and delivery systems frequently, so the script may stop working or behave differently without notice. Ad-blocking results are not guaranteed.
+> This is an unofficial community modification. It is not affiliated with, endorsed by, or supported by Twitch Interactive.
+
+---
+
+## Overview
+
+TwitchAdSolutions (vaft) — Enhanced Offline builds upon the original vaft implementation with additional functionality intended to improve Twitch playback reliability.
+
+In addition to the underlying ad-handling functionality, this version includes improvements for detecting when streams end, recovering from playback problems, and restoring video quality after player interruptions.
 
 ## Features
 
-The current build includes logic intended to:
+- **Ad handling:** Retains the underlying vaft ad-detection and playlist-handling functionality.
+- **Playback recovery:** Includes additional handling for stalled playback, player errors, and post-ad interruptions.
+- **Stream-end detection:** Detects confirmed offline states and helps Twitch transition to its offline screen.
+- **Offline recovery:** Includes player and page recovery mechanisms when Twitch does not correctly display the offline state.
+- **Quality restoration:** Restores the preferred video quality after relevant player interruptions.
+- **Channel memory:** Remembers channel-specific backup-player results.
+- **Cross-tab offline detection:** Shares confirmed stream-end information between tabs.
+- **Player stability:** Includes additional safeguards for worker interception, fetch handling, and player initialization.
+- **End-of-stream handling:** Prevents leftover playlist segments from causing the player to replay the final moments of a stream.
 
-- Detect and handle several Twitch ad markers in HLS playlists.
-- Try alternate Twitch player/playlist types during detected ad breaks.
-- Recover playback when the player becomes stuck or stops advancing.
-- Restore the player's preferred quality after certain player reloads.
-- Improve detection of streams that have ended or gone offline.
-- Avoid replaying the final few seconds of a stream after an offline transition.
-- Optionally refresh a channel page after an offline transition.
-- Remember which backup player types have worked for individual channels.
-- Avoid injecting into unrelated nested frames and Twitch clip-editor pages.
-
-Some recovery paths may reload or briefly interrupt the player. During an ad break, a fallback stream may use a lower resolution. Behaviour depends on Twitch's current implementation, the browser, and other extensions.
+---
 
 ## Requirements
 
-- A desktop browser that supports userscripts, such as Chrome, Edge, Firefox, or a compatible Chromium-based browser.
-- A userscript manager:
-  - [Tampermonkey](https://www.tampermonkey.net/)
-  - [Violentmonkey](https://violentmonkey.github.io/)
-- Access to [Twitch](https://www.twitch.tv/).
+Before installing, make sure you have:
 
-The script's metadata targets Twitch pages and runs at `document-start`. It does not declare any special userscript-manager permissions (`@grant none`).
+- A desktop browser compatible with userscripts.
+- [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
+- Access to [Twitch](https://www.twitch.tv/).
 
 ## Installation
 
-### Method 1 — Install from the local JavaScript file
+### Step 1 — Install a userscript manager
 
-1. Install **Tampermonkey** or **Violentmonkey** in your browser using the official link above.
-2. Download or save `TwitchAdSolutions-vaft-Enhanced-68_19_13_user.js` somewhere on your computer.
-3. Open your userscript manager's dashboard:
-   - **Tampermonkey:** open the extension menu and choose **Dashboard**, then click the **＋** tab to create a new script.
-   - **Violentmonkey:** open the extension menu, choose **Open Dashboard**, and create a new script.
-4. Open the downloaded `.js` file in a text editor.
-5. Select and copy the entire file contents.
-6. In the userscript editor, select the example/template code and replace it with the copied script.
-7. Save the script (`Ctrl + S` in most browsers/editors).
-8. Make sure the script is enabled in the userscript manager.
-9. Open or refresh a Twitch channel page.
+Choose one of the following:
 
-### Method 2 — Drag and drop (if supported)
+- [Tampermonkey](https://www.tampermonkey.net/)
+- [Violentmonkey](https://violentmonkey.github.io/)
 
-Some userscript managers and browsers allow you to drag the downloaded `.user.js` file into the browser. If an installation prompt appears, review the script name and source, then choose **Install**. If no prompt appears, use Method 1.
+Install the extension for your browser.
+
+### Step 2 — Open the userscript
+
+Download the following script from this repository:
+
+`TwitchAdSolutions-vaft-Enhanced-68_19_13_user.js`
+
+### Step 3 — Install the script
+
+There are two ways to install it:
+
+**Option A — Open the script**
+
+1. Open the downloaded `.user.js` file in your browser.
+2. Your userscript manager should recognize it.
+3. Select **Install** or **Confirm installation**.
+4. Verify that the script appears in your userscript manager.
+
+**Option B — Create a script manually**
+
+1. Open Tampermonkey or Violentmonkey.
+2. Select **Create a new script**.
+3. Remove the default template.
+4. Open the downloaded `.user.js` file in a text editor.
+5. Copy its entire contents.
+6. Paste the contents into the new userscript.
+7. Save the script.
+
+### Step 4 — Verify installation
+
+1. Open Twitch.
+2. Navigate to a live channel.
+3. Confirm that the userscript is enabled in your userscript manager.
+4. Check the browser developer console for messages beginning with `[AD DEBUG]`.
+
+The script runs at `document-start`, so it should be allowed to execute as early as the userscript manager permits.
+
+---
 
 ## Updating
 
-This copy is a manually installed build. To update it:
+When a newer version becomes available:
 
-1. Obtain the newer JavaScript file from the maintainer or project source you trust.
-2. Open the existing script in your userscript manager.
-3. Replace its contents with the complete newer version.
-4. Save and refresh Twitch.
+1. Download the updated `.user.js` file.
+2. Open it through your userscript manager.
+3. Confirm the update if prompted.
+4. If necessary, disable or remove the previous duplicate installation.
+5. Refresh Twitch.
 
-Do not install multiple copies of this script alongside another vaft/Twitch ad-blocking fork unless you understand the possible conflicts. This script contains a version guard, but that is not a substitute for removing duplicate or competing scripts.
+Avoid running multiple copies of TwitchAdSolutions or other competing vaft modifications simultaneously. Duplicate scripts can interfere with player control.
+
+---
+
+## Configuration
+
+The script includes several optional settings that can be adjusted through Twitch's browser `localStorage`.
+
+To access these settings:
+
+1. Open Twitch.
+2. Press `F12` to open Developer Tools.
+3. Select the **Console** tab.
+4. Enter the desired configuration command.
+
+For example, to disable offline auto-refresh:
+
+```javascript
+localStorage.setItem('twitchAdSolutions_offlineAutoRefresh', 'false');
+```
+
+To re-enable it:
+
+```javascript
+localStorage.setItem('twitchAdSolutions_offlineAutoRefresh', 'true');
+```
+
+### Available configuration options
+
+| Setting | Purpose |
+|---|---|
+| `twitchAdSolutions_offlineAutoRefresh` | Enables or disables automatic refresh after an offline event. |
+| `twitchAdSolutions_streamEndReload` | Controls player reload recovery when a stream ends. |
+| `twitchAdSolutions_streamEndPageReload` | Controls page reload recovery when Twitch fails to show its offline screen. |
+| `twitchAdSolutions_updateCheck` | Controls the periodic update check. |
+| `twitchAdSolutions_errorRecovery` | Controls player error recovery. |
+| `twitchAdSolutions_hideAdOverlay` | Hides the script's ad-status overlay. |
+| `twitchAdSolutions_disablePostBreakWedge` | Disables post-ad video-wedge recovery. |
+
+**Important:** These options are optional. The script uses its built-in defaults when no override is configured. Changing settings may affect playback recovery behavior.
+
+---
 
 ## Troubleshooting
 
-### The script does not appear to run
+### The script does not appear to work
 
-- Confirm that the userscript manager is installed and enabled.
-- Confirm that this script is enabled in the manager.
-- Refresh the Twitch page after saving.
-- Check the browser console for messages beginning with `[AD DEBUG]`.
+- Confirm that Tampermonkey or Violentmonkey is enabled.
+- Confirm that the userscript itself is enabled.
+- Refresh Twitch.
+- Check the browser console for `[AD DEBUG]` messages.
+- Make sure another version of vaft is not running simultaneously.
 
-### The player freezes, reloads, or has playback problems
+### Playback becomes stuck
 
-- Temporarily disable other Twitch ad-blocking userscripts or extensions to check for conflicts.
-- Refresh the page and test again.
-- If the issue continues, record the browser, browser version, userscript-manager version, Twitch page type, and relevant `[AD DEBUG]` messages before reporting it.
-- Avoid posting account tokens, authorization headers, cookies, or other private session information in bug reports.
+- Refresh the Twitch page.
+- Check whether another extension is interfering with Twitch playback.
+- Review the console for player recovery messages.
 
-### Twitch changes break ad handling
+### Twitch does not show the offline screen
 
-Twitch frequently changes its player, playlist, and ad-delivery behaviour. A script update may be required. Do not assume that every ad can be blocked or that every playback issue is caused by this script.
+The script includes additional stream-end detection and recovery mechanisms. If the offline screen still does not appear, check whether the stream has actually ended and review the console output.
 
-## Configuration notes
+### Video quality changes unexpectedly
 
-The script includes defaults in its `declareOptions()` function and reads selected overrides from Twitch's site `localStorage`. These settings are intended for advanced users. Changing them incorrectly can cause playback problems.
+The script includes preferred-quality restoration logic. Check Twitch's own quality preference and ensure that another extension is not overriding it.
 
-Examples of override keys explicitly documented in the source include:
+---
 
-| Setting key | Effect when set as shown |
+## Credits and Acknowledgements
+
+This project builds upon the work of several developers and community projects. Their contributions, research, and implementation ideas helped make this version possible.
+
+| Contributor / Project | Acknowledgement |
 |---|---|
-| `twitchAdSolutions_offlineAutoRefresh` = `true` | Enables the optional channel-page refresh after an offline transition. |
-| `twitchAdSolutions_hideAdOverlay` = `true` | Hides the script's ad-block status overlay. |
-| `twitchAdSolutions_updateCheck` = `false` | Disables the upstream version check. |
-| `twitchAdSolutions_lowQualityFirst` = `false` | Disables the low-quality-first backup probe. |
-| `twitchAdSolutions_backupSwapFirst` = `false` | Disables the early backup-player swap. |
-| `twitchAdSolutions_androidBackups` = `false` | Disables Android-style backup player probes. |
-| `twitchAdSolutions_liveMarkerBreakEnd` = `false` | Disables the live-marker-based ad-break-end check. |
+| [Helli24 — TwitchAdSolutions](https://github.com/Helli24/TwitchAdSolutions) | Original vaft foundation and upstream development. |
+| [cleanlock — VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch#credits) | Original project credits and related contributions. |
+| [ryanbr](https://github.com/ryanbr) | Referenced implementations and fixes incorporated into parts of the project. |
+| [Purple AdBlock](https://github.com/arthurbolsoni/Purple-adblock) | Backup-player probing concepts and related research. |
+| TTV-AB | Referenced backup-player handling, codec handling, playlist parsing, and playback recovery concepts. |
+| GosuDRM | Referenced playback recovery and codec-related concepts. |
+| syrupbean | Enhanced Offline modifications, reliability improvements, and integration work for this version. |
 
-These are examples, not a complete configuration reference. The script reads these values from the `localStorage` for `www.twitch.tv`; setting a key on an unrelated website will not configure Twitch. To change a value, use your browser's developer tools while on Twitch, or use a trusted local-storage editor. Be careful when editing site storage.
+Additional thanks to the developers and community members who research, test, report issues, and contribute to the wider Twitch ad-blocking ecosystem.
 
-## Credits and acknowledgements
+---
 
-This build contains or adapts ideas and code from several community projects. Credit is given here based on the references present in the source comments and userscript metadata.
+## Copyright and Licensing
 
-- **Helli24 — [TwitchAdSolutions](https://github.com/Helli24/TwitchAdSolutions)**  
-  The vaft base and upstream project structure. The userscript metadata identifies this build as based on Helli24's vaft `68.19.2` line.
+**Copyright © 2026 syrupbean — Enhanced Offline Modifications.**
 
-- **cleanlock — [VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch#credits)**  
-  The source metadata points to this project's credits page. Please consult that page for its full contributor and attribution list.
+This project is a derivative/community build based on existing third-party work.
 
-- **ryanbr**  
-  Specific upstream changes and ideas are acknowledged in the source comments, including backup-player behaviour and the live-marker ad-break-end logic.
+Copyright and ownership of the original code, libraries, concepts, and third-party contributions remain with their respective authors and rights holders.
 
-- **arthurbolsoni — [Purple-adblock](https://github.com/arthurbolsoni/Purple-adblock)**  
-  The source comments credit Purple AdBlock for the idea and measurement behind the Android-style backup-player approach.
+The copyright notice above applies only to the original modifications and enhancements made for this Enhanced Offline version. It does not claim ownership of the upstream TwitchAdSolutions project or any third-party components.
 
-- **TTV-AB contributors**  
-  The source comments refer to TTV-AB for playback recovery, player/codec handling, playlist parsing, and related implementation patterns. The exact contributor identities are not fully enumerated in this script; see the upstream project and its own credits for attribution.
+No standalone license for this combined build is specified here. Before redistributing or modifying upstream components, review their respective licenses and preserve all required copyright and attribution notices.
 
-- **GosuDRM contributors**  
-  Referenced in the source comments for post-ad video-wedge recovery concepts and codec-related issue context.
-
-- **Enhanced Offline maintainers**  
-  The additional offline detection, stalled-playlist handling, quality restoration, reload safeguards, and other enhancements in this particular build are identified in the script description and comments as offline reliability enhancements. The uploaded source does not provide a separate maintainer name or a complete per-change author list, so no individual is assigned sole authorship here.
-
-This acknowledgement list is not a replacement for the original projects' license notices or full contributor lists. If you redistribute this script, retain applicable copyright and license notices from the upstream projects and verify each project's license and redistribution requirements.
+---
 
 ## Disclaimer
 
-This project is provided as-is, without warranty. Use it at your own discretion. The script modifies Twitch page behaviour and intercepts parts of the browser's player/worker and network-request flow. Disable or remove it if it causes problems. Always review userscripts before installing them, and only install code from sources you trust.
+This project is provided for educational and personal use. It is an unofficial community modification and may stop functioning if Twitch changes its website, player, or streaming infrastructure.
+
+There is no guarantee of uninterrupted functionality or compatibility with future Twitch updates.
+
+Use at your own discretion.
+
+---
+
+## Project Information
+
+| Field | Details |
+|---|---|
+| Project | TwitchAdSolutions (vaft) — Enhanced Offline |
+| Version | 68.19.13 |
+| Script format | JavaScript userscript |
+| Namespace | `https://github.com/Helli24/TwitchAdSolutions` |
+| Primary platform | Twitch |
+| Recommended managers | Tampermonkey / Violentmonkey |
+| Enhanced Offline attribution | syrupbean |
