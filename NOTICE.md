@@ -30,6 +30,8 @@ These acknowledgements identify the projects and contributors whose work or rese
 
 ## Licensing and Redistribution
 
+The upstream TwitchAdSolutions project is licensed under the MIT License, Copyright (c) 2020-present TwitchAdSolutions Contributors. Its full license text is reproduced in [LICENSE](LICENSE).
+
 Original modifications contributed by syrupbean are made available under the MIT License, subject to the applicable rights and licensing conditions governing incorporated third-party materials.
 
 Redistribution, modification, and incorporation of third-party components remain subject to their respective licenses. All applicable copyright notices, license texts, attribution requirements, and other mandatory notices must be preserved.
