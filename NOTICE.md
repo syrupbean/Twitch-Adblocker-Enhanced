@@ -1,7 +1,7 @@
 # Copyright and Third-Party Notices
 
 **Twitch Adblocker Enhanced**  
-**Version:** 68.19.16  
+**Version:** 68.25.0  
 **Copyright © 2026 syrupbean**
 
 ## Copyright Notice
@@ -24,6 +24,7 @@ This project builds upon and acknowledges the development, research, and contrib
 | Purple AdBlock | Backup-player probing concepts and related research. |
 | TTV-AB | Referenced backup-player, codec, playlist parsing, and playback recovery implementations. |
 | GosuDRM | Referenced playback recovery and codec-related concepts. |
+| xBandaku | Idea for falling back to signed-in backup streams. |
 | syrupbean | Enhanced Offline modifications, integration, reliability improvements, and additional functionality. |
 
 These acknowledgements identify the projects and contributors whose work or research is relevant to this derivative. They do not imply endorsement, affiliation, or responsibility for this repository.
@@ -57,6 +58,6 @@ In no event shall the authors, copyright holders, or contributors be liable for 
 ---
 
 **Project:** Twitch Adblocker Enhanced  
-**Version:** 68.19.16  
+**Version:** 68.25.0  
 **Original modifications:** syrupbean  
 **License:** MIT, subject to applicable third-party licensing terms.
