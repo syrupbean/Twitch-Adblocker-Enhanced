@@ -79,5 +79,4 @@ SOFTWARE.
 
 Copyright 2021-present Arthur Bolsoni. Licensed under the Apache License 2.0.
 
-Requesting backup streams the way Twitch's Android app does, and playing the live recording when every backup has ads, are ideas
-from Purple AdBlock. Its code is not knowingly included here. It is listed to credit that work.
+Some of this project's ideas come from Purple AdBlock. Its code is not knowingly included here. It is listed to credit that work.
