@@ -1,0 +1,63 @@
+name: Report a problem
+description: An ad got through, the player froze, or something else went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping. Please check first that you have the newest version and that no other Twitch ad blocking script is turned on.
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What went wrong?
+      options:
+        - An ad played
+        - Black or frozen picture
+        - Endless loading
+        - Problem when a stream ended or raided
+        - Wrong video quality
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened, and what were you doing?
+      placeholder: For example, which channel, roughly what time, and whether it was during an ad
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Script version
+      description: Shown next to the script's name in Tampermonkey or Violentmonkey
+      placeholder: 68.25.5
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and userscript extension
+      placeholder: Chrome with Tampermonkey
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: What were you watching?
+      options:
+        - A live stream
+        - A replay (VOD)
+        - The mini player or a pop-out player
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Console messages
+      description: On Twitch, press F12, open the Console tab and type AD DEBUG in the filter box. Copy the lines from around the time of the problem. This is public, so remove anything you do not want to share.
+      render: text
+  - type: input
+    id: others
+    attributes:
+      label: Other ad blockers or Twitch extensions
+      placeholder: uBlock Origin Lite, BetterTTV

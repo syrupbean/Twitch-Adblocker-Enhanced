@@ -31,7 +31,7 @@ Nothing is copied out of the script, so the tests cannot drift from the code.
 | 05-offline-detection | end-of-stream detection through the real `processM3U8` |
 | 06-ad-break-scenarios | whole simulated breaks: clean backup, all-backups-ad-laden, break end, token failures |
 | 07-main-thread | `forceHighestQuality`, offline flag expiry, quality-preference parsing |
-| 08-captured-playlists | **your real playlists**, picked up automatically (see below) |
+| 08-captured-playlists | 14 real recorded ad breaks, and **your own playlists**, picked up automatically (see below) |
 | 09-stream-end-and-memory | raids and mini player after a stream end, restarted streams, channel memory, memory use |
 
 ## Versions
