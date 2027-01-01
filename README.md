@@ -20,17 +20,15 @@ If the link doesn't open your userscript manager, see [Installation](#installati
 
 ## Why I made this
 
-I spent about a year looking for a Twitch ad blocker that just worked. Most of the ones I tried had glitches, and some stopped working entirely.
+After about a year of trying different Twitch ad blockers, I hadn't found one I could rely on. Most had playback glitches, and some stopped working altogether.
 
-I kept seeing the same pattern. Twitch changes something, problems aren't always fixed as they happen, and eventually people switch to something else or make their own version. That's both good and bad. It's good because new ideas keep coming and no single project has to do it all. It's bad because people end up with lots of versions to choose from, and many of them stop being updated.
+Much of this comes down to how quickly Twitch changes. When fixes don't keep up, users move to another project or create their own version. This brings new ideas and gives people more choice, but it also leaves behind many versions that are no longer maintained.
 
-So in early 2026 I started my own version, built on the open-source work credited below. Since then I've added my own enhancements, lowered its CPU usage, and fixed the problems I ran into while watching. Instead of only patching what breaks, I try to get ahead of the next problem.
+I started this version in early 2026, building on the open-source projects credited below. Since then, I have added new features, reduced CPU usage, and resolved the playback issues I came across. My aim is to prepare for problems before they happen, not only to fix them afterwards.
 
-I've spent more than 300 hours testing it across its versions to make sure each one runs as expected. I'll be updating it regularly, so it doesn't end up as another script that gets left behind.
+I have spent more than 300 hours testing the script across its versions, and I plan to update it regularly so that it stays reliable. No ad blocker can guarantee uninterrupted results on Twitch, so if you run into a problem, please [open an issue](https://github.com/syrupbean/Twitch-Adblocker-Enhanced/issues).
 
-Twitch changes often, and no ad blocker can promise to work every day. If something stops working for you, please [report it](https://github.com/syrupbean/Twitch-Adblocker-Enhanced/issues).
-
-See what's changed in the [changelog](CHANGELOG.md).
+For a full list of changes, see the [changelog](CHANGELOG.md).
 
 ---
 
