@@ -1,7 +1,7 @@
 # Copyright and Third-Party Notices
 
 **Twitch Adblocker Enhanced**  
-**Version:** 68.25.2  
+**Version:** 68.25.3  
 **Copyright © 2026-2027 syrupbean**
 
 ## Copyright Notice
@@ -60,6 +60,6 @@ In no event shall the authors, copyright holders, or contributors be liable for 
 ---
 
 **Project:** Twitch Adblocker Enhanced  
-**Version:** 68.25.2  
+**Version:** 68.25.3  
 **Original modifications:** syrupbean  
 **License:** GPL-3.0-only

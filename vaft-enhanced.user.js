@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.2
-// @description  Helli24 vaft 68.24.2 base + stalled-signal gate + empty-body ad-break fix + live-player quality restore + reliable offline detection + force highest quality + hang fixes + post-ad quality restore (main-thread) + offline auto-refresh (main-thread) + RESOLUTION/fetch/worker guards. Stops the player from replaying the last few seconds when a stream ends.
+// @version      68.25.3
+// @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
 // @homepageURL  https://github.com/syrupbean/Twitch-Adblocker-Enhanced
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.2)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.2 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.3)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.3 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
