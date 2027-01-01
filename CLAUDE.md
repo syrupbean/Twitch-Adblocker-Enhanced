@@ -34,6 +34,7 @@ language.
    - Not in `@name`: the title stays `Twitch Adblocker Enhanced`, with no version number. Tampermonkey can treat a new
      name as a separate script.
    - Leave version numbers in the script's other comments alone. They record when something was changed.
+   - Add an entry at the top of `CHANGELOG.md`, in plain language.
 4. Run the tests again, and check that `git diff --stat` shows only the lines you meant to change.
 5. Open a pull request against `main` that says what changed and what was not tested. Do not push to `main` or merge
    it; the owner approves it.
