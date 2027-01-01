@@ -2,11 +2,11 @@
 
 **Twitch Adblocker Enhanced**  
 **Version:** 68.25.3  
-**Copyright © 2026-2027 syrupbean**
+**Copyright © 2026-present syrupbean**
 
 ## Copyright Notice
 
-Copyright © 2026-2027 syrupbean, for the original modifications and enhancements contributed to this project.
+Copyright © 2026-present syrupbean, for the original modifications and enhancements contributed to this project.
 
 This repository contains a community-maintained derivative of TwitchAdSolutions (vaft), incorporating original modifications, additional functionality, and integration work intended to improve playback reliability and player recovery.
 

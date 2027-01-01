@@ -221,7 +221,7 @@ Additional thanks to the developers and community members who research, test, re
 
 ## Copyright and Licensing
 
-**Copyright © 2026-2027 syrupbean**, for the original modifications and enhancements in this project.
+**Copyright © 2026-present syrupbean**, for the original modifications and enhancements in this project.
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). You can use, change, and share it, as long as shared versions stay under the same license, include the source code, keep the notices, and say what was changed.
 
