@@ -22,7 +22,7 @@ If the link doesn't open your userscript manager, see [Installation](#installati
 
 After about a year of trying different Twitch ad blockers, I hadn't found one I could rely on. Most had playback glitches, and some stopped working altogether.
 
-Much of this comes down to how quickly Twitch changes. When fixes don't keep up, users move to another project or create their own version. This brings new ideas and gives people more choice, but it also leaves behind many versions that are no longer maintained.
+Much of this comes down to how often Twitch changes the way it works. When fixes don't keep up, users move to another project or create their own versions. This brings new ideas and gives people more choice, but it also leaves behind many projects that are no longer maintained.
 
 I started this version in early 2026, building on the open-source projects credited below. Since then, I have added new features, reduced CPU usage, and resolved the playback issues I came across. My aim is to prepare for problems before they happen, not only to fix them afterwards.
 
