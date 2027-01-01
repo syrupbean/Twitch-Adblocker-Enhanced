@@ -1,15 +1,22 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.1
+// @version      68.25.2
 // @description  Helli24 vaft 68.24.2 base + stalled-signal gate + empty-body ad-break fix + live-player quality restore + reliable offline detection + force highest quality + hang fixes + post-ad quality restore (main-thread) + offline auto-refresh (main-thread) + RESOLUTION/fetch/worker guards. Stops the player from replaying the last few seconds when a stream ends.
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
+// @license      GPL-3.0-only
+// @homepageURL  https://github.com/syrupbean/Twitch-Adblocker-Enhanced
 // @match        *://*.twitch.tv/*
 // @run-at       document-start
 // @grant        none
 // @updateURL    https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
 // @downloadURL  https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
 // ==/UserScript==
+// Twitch Adblocker Enhanced. Copyright (C) 2026-2027 syrupbean, for the original modifications.
+// https://github.com/syrupbean/Twitch-Adblocker-Enhanced
+// A modified version (since December 2026) of Helli24's TwitchAdSolutions vaft, which builds on work by ryanbr, pixeltris
+// and cleanlock. Licensed under GPL-3.0-only, with no warranty. See LICENSE, NOTICE.md (required attribution) and
+// THIRD-PARTY-LICENSES.md in the repository above.
 (function() {
     // Skip injection in nested frames that aren't legitimate Twitch embed contexts.
     // Twitch's main channel page has 5+ hidden cross-origin iframes (auth, analytics,
@@ -47,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.1)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.1 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.2)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.2 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -6350,7 +6357,8 @@
     // Fork (68.16.1): update notice. uBlock Origin reloads its resource only now and then, so a uBlock user can stay
     // on an old version without noticing (Tampermonkey/Violentmonkey update on their own). At most once a day the
     // tiny vaft/version.json is fetched (never awaited, every error ignored, no credentials); the result is cached
-    // in localStorage so each page load can show the notice. Opt-out: twitchAdSolutions_updateCheck=false
+    // in localStorage so each page load can show the notice. Off by default (68.25.2): it watches Helli24's
+    // original, and installing that would replace this version. Opt-in: twitchAdSolutions_updateCheck=true
     const UpdateCheckUrl = 'https://raw.githubusercontent.com/Helli24/TwitchAdSolutions/master/vaft/version.json';
     const UpdateCheckIntervalMs = 24 * 60 * 60 * 1000;
     const UpdateCheckCacheKey = 'twitchAdSolutions_updateCheckCache';
@@ -6373,11 +6381,11 @@
         if (!latest || !Number.isFinite(latest.internal) || latest.internal <= ourVersion) {
             return null;
         }
-        return '[AD DEBUG] Update available: vaft v' + latest.internal + (latest.version ? ' (' + latest.version + ')' : '') + ' — this is v' + ourVersion + '. Userscript: check for updates in Tampermonkey/Violentmonkey. uBlock Origin: https://github.com/Helli24/TwitchAdSolutions#updating-the-ublock-origin-version';
+        return '[AD DEBUG] Helli24\'s original script has a newer version: vaft v' + latest.internal + (latest.version ? ' (' + latest.version + ')' : '') + ' — this is v' + ourVersion + '. Installing it would replace Twitch Adblocker Enhanced.';
     }
     async function checkForUpdate() {
         try {
-            if (localStorage.getItem('twitchAdSolutions_updateCheck') === 'false') {
+            if (localStorage.getItem('twitchAdSolutions_updateCheck') !== 'true') {
                 return;
             }
             let cached = null;
