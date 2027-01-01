@@ -20,6 +20,14 @@ test('userscript header is present and the version matches the load log', () => 
     assert.ok(src.includes('Enhanced Offline v' + version), 'load log line should name version ' + version);
 });
 
+test('updates come from the owner\'s repository, never from an upstream project', () => {
+    const header = src.slice(0, src.indexOf('==/UserScript=='));
+    for (const key of ['updateURL', 'downloadURL']) {
+        const url = new RegExp('@' + key + '\\s+(\\S+)').exec(header)?.[1];
+        assert.equal(url, 'https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js', key);
+    }
+});
+
 test('every function the worker blob lists exists in the script', () => {
     const names = workerFunctionNames(src);
     assert.ok(names.length > 20, 'expected the worker function list to be found, got ' + names.length);

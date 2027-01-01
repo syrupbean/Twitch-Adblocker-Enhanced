@@ -1,6 +1,6 @@
 # Twitch Adblocker Enhanced
 
-**Version 68.25.0**
+**Version 68.25.1**
 
 *Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
@@ -89,6 +89,12 @@ The script runs at `document-start`, so it should be allowed to execute as early
 
 ## Updating
 
+### Automatic updates
+
+From version 68.25.1, Tampermonkey and Violentmonkey can update the script from this repository. This only works while the repository is public. To check right away, use the "check for updates" option in your userscript manager.
+
+### Manual updates
+
 When a newer version becomes available:
 
 1. Download the updated `vaft-enhanced.user.js` file.
@@ -102,10 +108,10 @@ When a newer version becomes available:
 The repository owner can ask Claude to update the script:
 
 1. Start a Claude chat that has GitHub linked and access to this repository.
-2. Describe the change, for example: *"In syrupbean/Twitch-Adblocker, fix this problem: ..."*
+2. Describe the change, for example: *"In syrupbean/Twitch-Adblocker-Enhanced, fix this problem: ..."*
 3. Claude makes the change, runs the tests, and opens a pull request.
 4. Review and merge the pull request.
-5. Open [`vaft-enhanced.user.js`](vaft-enhanced.user.js), copy its contents, and paste them over the existing script in Tampermonkey.
+5. If the repository is public, Tampermonkey updates itself. Otherwise, open [`vaft-enhanced.user.js`](vaft-enhanced.user.js), copy its contents, and paste them over the existing script in Tampermonkey.
 
 Claude's instructions are in [CLAUDE.md](CLAUDE.md), and the tests are in [vaft-tests](vaft-tests).
 
@@ -231,7 +237,7 @@ Use at your own discretion.
 | Field | Details |
 |---|---|
 | Project | Twitch Adblocker Enhanced |
-| Version | 68.25.0 |
+| Version | 68.25.1 |
 | Script format | JavaScript userscript |
 | Namespace | `https://github.com/Helli24/TwitchAdSolutions` |
 | Primary platform | Twitch |

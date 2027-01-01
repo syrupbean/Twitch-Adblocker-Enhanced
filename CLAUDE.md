@@ -39,6 +39,11 @@ The tests use simulated Twitch responses. Passing them does not prove that somet
 
 ## After the owner merges
 
-The owner opens `vaft-enhanced.user.js` on GitHub, copies it, and pastes it over the existing script in Tampermonkey.
-There is no automatic updating: that needs a public repository plus `@updateURL` and `@downloadURL` lines in the script
-header, and neither is in place. Do not make the repository public or add those lines unless the owner asks.
+The script header has `@updateURL` and `@downloadURL` lines pointing at `vaft-enhanced.user.js` on this repository's `main`
+branch. They only work while the repository is public. Check whether it is:
+
+- Public: Tampermonkey installs the new version by itself, so merging publishes it. It only does so when `@version` went up.
+- Private: the owner opens `vaft-enhanced.user.js` on GitHub, copies it, and pastes it over the script in Tampermonkey.
+
+Keep both lines pointing at the owner's repository, and never change `@name` or `@namespace`. If the repository or file is
+renamed, update the lines. Do not make the repository public unless the owner asks.

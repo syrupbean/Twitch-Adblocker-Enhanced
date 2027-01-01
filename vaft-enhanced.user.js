@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
-// @namespace    https://github.com/Helli24/TwitchAdSolutions
-// @version      68.25.0
+// @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
+// @version      68.25.1
 // @description  Helli24 vaft 68.24.2 base + stalled-signal gate + empty-body ad-break fix + live-player quality restore + reliable offline detection + force highest quality + hang fixes + post-ad quality restore (main-thread) + offline auto-refresh (main-thread) + RESOLUTION/fetch/worker guards. Stops the player from replaying the last few seconds when a stream ends.
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @match        *://*.twitch.tv/*
 // @run-at       document-start
 // @grant        none
+// @updateURL    https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
+// @downloadURL  https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
 // ==/UserScript==
 (function() {
     // Skip injection in nested frames that aren't legitimate Twitch embed contexts.
@@ -45,8 +47,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.0)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.0 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.1)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.1 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
