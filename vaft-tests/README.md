@@ -34,6 +34,7 @@ Nothing is copied out of the script, so the tests cannot drift from the code.
 | 08-captured-playlists | 14 real recorded ad breaks, and **your own playlists**, picked up automatically (see below) |
 | 09-stream-end-and-memory | raids and mini player after a stream end, restarted streams, channel memory, memory use |
 | 10-unanswered-requests | requests that Twitch never answers, or answers slowly |
+| 11-second-backup | asking a second backup while the first is slow |
 
 ## Versions
 

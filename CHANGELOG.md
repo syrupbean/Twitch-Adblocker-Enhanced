@@ -2,6 +2,10 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.7 (January 1, 2027)
+
+- Faster recovery when Twitch is slow to answer during an ad break, and more often in full quality instead of 360p.
+
 ## 68.25.6 (January 1, 2027)
 
 - Fixed the player getting stuck when Twitch does not answer a request. The script now moves on after 4 seconds, both during an ad break and when the player reloads.

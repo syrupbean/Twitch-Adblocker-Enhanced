@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.6
+// @version      68.25.7
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.6)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.6 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.7)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.7 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -159,6 +159,7 @@
         scope.LiveRecordingRetryMs = 60000;// after a lookup without a usable recording
         scope.LiveRecordingRequestTimeoutMs = 5000;
         scope.TwitchAnswerLimitMs = 4000;// how long a request to Twitch may stay unanswered before the script moves on (68.25.6, see withTimeLimit)
+        scope.SecondBackupAfterMs = 1500;// a backup request unanswered for this long: a second backup is asked at the same time (68.25.7); 0 = off
         scope.MaxUnansweredPerSearch = 2;// a backup search ends after this many unanswered requests
         scope.LiveRecordingMaxWaitMs = 2500;// how long a poll waits for the lookup that started with the break
         scope.LiveRecordingReadMs = 4000;// the recording's playlist (every segment since the stream started) is read at most this often
@@ -3167,6 +3168,58 @@
                     }
                 };
                 let unanswered = 0;
+                // 68.25.7: when a backup does not answer, a second one is asked while the first keeps its chance; the first
+                // clean answer is used. Only then: a search where Twitch answers in time still asks one type after the other.
+                // Not for the backup that is already playing (changing it can interrupt the picture), not in the post-reload
+                // window (few requests), and never a 360p type while a full-quality one is still being asked.
+                const asking = new Set();
+                let searchOver = false;
+                let askingError = null;
+                const answerOf = async (request) => {
+                    let answer, error;
+                    try { answer = await withTimeLimit(request); } catch (err) { error = err; }
+                    if (searchOver || backupM3u8) {
+                        // the other backup was used, or the search ended: this one must not change anything any more
+                        error = new Error('not needed any more');
+                        error.isSuperseded = true;
+                    }
+                    if (error) throw error;
+                    return answer;
+                };
+                const secondTypeAfter = (index, current) => {
+                    const isLowQuality = (type) => type === 'autoplay' || type.startsWith('picture-by-picture');
+                    if (!SecondBackupAfterMs || isDoingMinimalRequests || current === streamInfo.ActiveBackupPlayerType) return null;
+                    for (let next = index + 1; next < playerTypesToTry.length && next !== homeTypes; next++) {
+                        const type = playerTypesToTry[next];
+                        const typeFailedAt = streamInfo.FailedBackupPlayerTypes.get(type.replace('-CACHED', ''));
+                        if (typeFailedAt && (Date.now() - typeFailedAt) < 5000) continue;
+                        if (isLowQuality(type) && !isLowQuality(current)) continue;
+                        return type;
+                    }
+                    return null;
+                };
+                const waitForBackups = async (index) => {
+                    while (asking.size > 0 && !backupM3u8 && !askingError && unanswered < MaxUnansweredPerSearch) {
+                        const answers = [...asking].map((one) => one.done);
+                        const only = asking.size === 1 ? [...asking][0] : null;
+                        const secondType = only && secondTypeAfter(index, only.type);
+                        if (!secondType) {
+                            await Promise.race(answers);
+                            continue;
+                        }
+                        const left = only.askedAt + SecondBackupAfterMs - Date.now();
+                        if (left <= 0) {
+                            console.log('[AD DEBUG] Backup (' + only.type + ') is slow to answer — asking ' + secondType + ' too');
+                            // it is next now; a 360p type it passed comes after it
+                            playerTypesToTry.splice(playerTypesToTry.indexOf(secondType, index + 1), 1);
+                            playerTypesToTry.splice(index + 1, 0, secondType);
+                            return;
+                        }
+                        let timer;
+                        await Promise.race([...answers, new Promise((resolve) => { timer = setTimeout(resolve, left); })]);
+                        clearTimeout(timer);
+                    }
+                };
                 for (let playerTypeIndex = startIndex; !backupM3u8; playerTypeIndex++) {
                     if (unanswered >= MaxUnansweredPerSearch) {
                         console.log('[AD DEBUG] Backup search stopped — Twitch is not answering');
@@ -3211,6 +3264,12 @@
                     }
                     const isFullyCachedPlayerType = playerType != realPlayerType;
                     let keepAdLadenSession = false;
+                    const thisBackup = { type: playerType, askedAt: Date.now(), done: null };
+                    const ask = (request) => {
+                        thisBackup.askedAt = Date.now();
+                        return answerOf(request);
+                    };
+                    const askBackup = async () => {
                     for (let i = 0; i < 2; i++) {
                         // This caches the m3u8 if it doesn't have ads. If the already existing cache has ads it fetches a new version (second loop)
                         let isFreshM3u8 = false;
@@ -3220,9 +3279,9 @@
                             backupColdTokenFetches++;
                             try {
                                 const backupSignedOut = useSignedOutBackupToken(streamInfo);
-                                const accessTokenResponse = await withTimeLimit(getAccessToken(streamInfo.ChannelName, realPlayerType, backupSignedOut));
+                                const accessTokenResponse = await ask(getAccessToken(streamInfo.ChannelName, realPlayerType, backupSignedOut));
                                 if (accessTokenResponse.status === 200) {
-                                    const accessToken = await accessTokenResponse.json();
+                                    const accessToken = await ask(accessTokenResponse.json());
                                     // Twitch returns streamPlaybackAccessToken in two observed shapes:
                                     //   { data: { streamPlaybackAccessToken: {...} } } (most player types)
                                     //   { streamPlaybackAccessToken: {...} } (flatter, observed for 'embed')
@@ -3250,9 +3309,9 @@
                                     if (parseBackupCandidate(realPlayerType).hasPlatformSuffix) {
                                         urlInfo.searchParams.set('player_type', parseBackupCandidate(realPlayerType).playerType);
                                     }
-                                    const encodingsM3u8Response = await withTimeLimit(realFetch(urlInfo.href));
+                                    const encodingsM3u8Response = await ask(realFetch(urlInfo.href));
                                     if (encodingsM3u8Response.status === 200) {
-                                        encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType] = await withTimeLimit(encodingsM3u8Response.text());
+                                        encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType] = await ask(encodingsM3u8Response.text());
                                         streamInfo.BackupSessionStartedAt[playerType] = Date.now();
                                         delete streamInfo.BackupSessionAdSince[playerType];
                                         // Reset detection diagnostic counter on success — token fetched, m3u8 fetched.
@@ -3266,7 +3325,7 @@
                                     }
                                 } else {
                                     let errorBody = '';
-                                    try { errorBody = ' — ' + (await accessTokenResponse.text()).substring(0, 200); } catch {}
+                                    try { errorBody = ' — ' + (await ask(accessTokenResponse.text())).substring(0, 200); } catch (err) { if (err.isSuperseded) return; }
                                     console.log('[AD DEBUG] Access token HTTP ' + accessTokenResponse.status + ' for ' + realPlayerType + (accessTokenResponse.status === 403 ? ' (integrity: ' + (ClientIntegrityHeader ? 'present' : 'missing') + ')' : '') + errorBody);
                                     streamInfo.FailedBackupPlayerTypes.set(realPlayerType, Date.now());
                                     streamInfo.ConsecutiveTokenFetchFailures = (streamInfo.ConsecutiveTokenFetchFailures || 0) + 1;
@@ -3276,6 +3335,7 @@
                                     }
                                 }
                             } catch (err) {
+                                if (err.isSuperseded) return;
                                 console.log('[AD DEBUG] Access token failed for ' + realPlayerType + ': ' + err.message);
                                 if (err.isTimeLimit) unanswered++;
                                 streamInfo.FailedBackupPlayerTypes.set(realPlayerType, Date.now());
@@ -3289,9 +3349,9 @@
                         if (encodingsM3u8) {
                             try {
                                 const streamM3u8Url = getStreamUrlForResolution(encodingsM3u8, currentResolution, parseBackupCandidate(realPlayerType).hasPlatformSuffix);
-                                const streamM3u8Response = await withTimeLimit(realFetch(streamM3u8Url));
+                                const streamM3u8Response = await ask(realFetch(streamM3u8Url));
                                 if (streamM3u8Response.status == 200) {
-                                    const m3u8Text = await withTimeLimit(streamM3u8Response.text());
+                                    const m3u8Text = await ask(streamM3u8Response.text());
                                     if (isFreshM3u8 && noteSignedOutBackupResult(streamInfo, !!m3u8Text && m3u8Text.includes('#EXTINF'), 'no segments in the ' + realPlayerType + ' playlist')) {
                                         break;
                                     }
@@ -3395,6 +3455,7 @@
                                     console.log('[AD DEBUG] Backup stream fetch failed for ' + playerType + ' (status ' + streamM3u8Response.status + ')');
                                 }
                             } catch (err) {
+                                if (err.isSuperseded) return;
                                 if (err.isTimeLimit) {
                                     unanswered++;
                                     streamInfo.FailedBackupPlayerTypes.set(realPlayerType, Date.now());
@@ -3410,7 +3471,16 @@
                             break;
                         }
                     }
+                    };
+                    thisBackup.done = askBackup().catch((err) => { askingError = askingError || err; }).then(() => { asking.delete(thisBackup); });
+                    asking.add(thisBackup);
+                    await waitForBackups(playerTypeIndex);
+                    if (askingError) {
+                        searchOver = true;
+                        throw askingError;
+                    }
                 }
+                searchOver = true;
                 if (loginSwitched && !loginReturned && !backupM3u8) {
                     returnFromOtherLogin();
                 } else if (loginSwitched && !loginReturned) {
