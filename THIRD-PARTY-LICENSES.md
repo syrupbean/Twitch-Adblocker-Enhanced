@@ -1,18 +1,40 @@
 # Third-Party Licenses
 
-Twitch Adblocker Enhanced is licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). It includes or adapts
-code from the projects below. Their copyright and license notices are reproduced here and must be kept.
+Twitch Adblocker Enhanced is built on the work of other open-source developers. This page lists their projects, their licenses, and the notices that must stay with any copy of this script.
 
-## VideoAdBlockForTwitch (cleanlock)
+The script itself is licensed under the [GNU General Public License v3.0](LICENSE).
 
-<https://github.com/cleanlock/VideoAdBlockForTwitch>
+## Summary
 
-GNU General Public License v3.0. The full text is in [LICENSE](LICENSE).
+| Project | Author | License | Used for |
+|---|---|---|---|
+| [VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch) | [cleanlock](https://github.com/cleanlock) | GPL-3.0 | Code |
+| [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) | [pixeltris](https://github.com/pixeltris) and contributors | MIT | Code |
+| [TwitchAdSolutions fork](https://github.com/ryanbr/TwitchAdSolutions) | [ryanbr](https://github.com/ryanbr) | MIT | Code |
+| [TwitchAdSolutions fork](https://github.com/Helli24/TwitchAdSolutions) | [Helli24](https://github.com/Helli24) | MIT | Code |
+| [TwitchAdSolutions fork](https://github.com/xBandaku/TwitchAdSolutions) | [xBandaku](https://github.com/xBandaku) | MIT | Ideas |
+| [TTV-AB](https://github.com/GosuDRM/TTV-AB) | [GosuDRM](https://github.com/GosuDRM) | MIT with attribution | Code and ideas |
+| [Purple AdBlock](https://github.com/arthurbolsoni/Purple-adblock) | [arthurbolsoni](https://github.com/arthurbolsoni) | Apache 2.0 | Ideas |
 
-## TwitchAdSolutions (pixeltris, ryanbr, Helli24, xBandaku and contributors)
+---
 
-<https://github.com/pixeltris/TwitchAdSolutions> · <https://github.com/ryanbr/TwitchAdSolutions> ·
-<https://github.com/Helli24/TwitchAdSolutions> · <https://github.com/xBandaku/TwitchAdSolutions>
+## License notices
+
+### VideoAdBlockForTwitch
+
+**License:** GNU General Public License v3.0
+
+The full text is in [LICENSE](LICENSE).
+
+### TwitchAdSolutions
+
+**License:** MIT  
+**Copyright:** © 2020-present TwitchAdSolutions Contributors
+
+This notice covers the original project and the forks by ryanbr, Helli24, and xBandaku.
+
+<details>
+<summary><strong>Show the full MIT License</strong></summary>
 
 ```text
 MIT License
@@ -38,9 +60,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## TTV-AB (GosuDRM)
+</details>
 
-<https://github.com/GosuDRM/TTV-AB>
+### TTV-AB
+
+**License:** MIT-based, with repository attribution  
+**Copyright:** © 2025 GosuDRM  
+**Required credit:** GosuDRM, https://github.com/GosuDRM/TTV-AB
+
+<details>
+<summary><strong>Show the full TTV-AB license</strong></summary>
 
 ```text
 MIT-Based License with Repository Attribution
@@ -71,12 +100,19 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+</details>
+
+---
+
 ## Ideas and research
 
-### Purple AdBlock (arthurbolsoni)
+### Purple AdBlock
 
-<https://github.com/arthurbolsoni/Purple-adblock>
-
-Copyright 2021-present Arthur Bolsoni. Licensed under the Apache License 2.0.
+**License:** Apache License 2.0  
+**Copyright:** © 2021-present Arthur Bolsoni
 
 Some of this project's ideas come from Purple AdBlock. Its code is not knowingly included here. It is listed to credit that work.
+
+---
+
+Is something missing or incorrect? Please [open an issue](https://github.com/syrupbean/Twitch-Adblocker-Enhanced/issues).
