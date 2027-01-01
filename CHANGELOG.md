@@ -26,7 +26,7 @@ Combined with Helli24's latest version (68.24.2), which added:
 
 New in this version:
 
-- Lower CPU use when no ads are playing.
+- Lower CPU usage when no ads are playing.
 - A fix for the script sometimes failing to find the player.
 
 ## 68.19.16 (December 31, 2026)

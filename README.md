@@ -22,7 +22,7 @@ If the link doesn't open your userscript manager, see [Installation](#installati
 
 I spent about a year looking for a Twitch ad blocker that just worked. Most of the ones I tried had glitches, and some stopped working entirely.
 
-So in early 2026 I started my own version, built on the open-source work credited below. Since then I've added my own enhancements, lowered its CPU use, and fixed the problems I ran into while watching. Instead of only patching what breaks, I try to get ahead of the next problem.
+So in early 2026 I started my own version, built on the open-source work credited below. Since then I've added my own enhancements, lowered its CPU usage, and fixed the problems I ran into while watching. Instead of only patching what breaks, I try to get ahead of the next problem.
 
 I've spent more than 300 hours testing it across its versions to make sure each one runs as expected. Twitch changes often, so if something stops working for you, please [report it](https://github.com/syrupbean/Twitch-Adblocker-Enhanced/issues).
 
