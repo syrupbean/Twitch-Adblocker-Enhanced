@@ -42,9 +42,9 @@ unchanged from the first version of this suite and pass on 68.19.3, 68.19.12 and
 
 ## Limits (read before trusting a green run)
 
-* **Playlists are synthetic.** They are built from the HLS tag formats and from what the script itself parses, not
-  recorded from Twitch. Real captures in `fixtures/captured/` close that gap; until then a pass means "behaves as
-  designed on playlists shaped like the ones the script expects".
+* **Most playlists are synthetic.** They are built from the HLS tag formats and from what the script itself parses.
+  Only file 08 uses ad breaks recorded from Twitch (November and December 2026), so it does not know about anything
+  Twitch changed later. Add newer captures to `fixtures/captured/`.
 * **Characterization, not proof.** Tests like "the break ends after three clean polls" pin down today's behaviour so a
   change cannot slip in unnoticed. They do not prove that behaviour is what Twitch needs.
 * **The fake Twitch is a guess** at the token / usher / backup-playlist exchange. If Twitch changes it, the tests will
