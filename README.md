@@ -6,6 +6,14 @@
 
 An enhanced community-maintained version of the TwitchAdSolutions `vaft` userscript, built on Helli24's work with additional playback recovery, stream-end detection, quality restoration, and reliability improvements.
 
+## Quick install
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
+2. Turn off any other Twitch ad blockers.
+3. **[Click here to install Twitch Adblocker Enhanced](https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js)**, then select **Install**.
+
+If the link doesn't open your userscript manager, see [Installation](#installation).
+
 > This is an unofficial community modification. It is not affiliated with, endorsed by, or supported by Twitch Interactive.
 
 ---
