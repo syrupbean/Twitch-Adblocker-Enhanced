@@ -38,6 +38,17 @@ Twitch Adblocker Enhanced builds upon the original vaft implementation with addi
 
 In addition to the underlying ad-handling functionality, this version includes improvements for detecting when streams end, recovering from playback problems, and restoring video quality after player interruptions.
 
+## What this version adds
+
+This script is built on [Helli24's version](https://github.com/Helli24/TwitchAdSolutions) and includes its ad-blocking improvements up to 68.24.2. On top of that, it adds:
+
+| Addition | What it means for you |
+|---|---|
+| **Channel memory** | Remembers what worked on each channel, so it can start with that next time. |
+| **Careful stream endings** | When a stream ends, the last few seconds don't replay. A short connection problem isn't mistaken for the end of the stream. |
+| **Always-Source option** | Keeps Source quality as your preferred quality. Off by default, see [Configuration](#configuration). |
+| **Lower CPU usage** | Does less work in the background while no ads are playing. |
+
 ## Features
 
 - **Ad handling:** Retains the underlying vaft ad-detection and playlist-handling functionality.
