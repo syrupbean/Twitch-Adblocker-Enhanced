@@ -6,19 +6,20 @@ import { playlist, repeat } from './playlists.mjs';
 export const VARIANT = { resolution: '1280x720', frameRate: '60.000', codecs: 'avc1.64002A,mp4a.40.2' };
 export const nativeUrl = (channel) => `https://video-edge.example/${channel}/720p60/index.m3u8`;
 
-export function masterPlaylist(urlFor) {
+export function masterPlaylist(urlFor, broadcastId) {
     return ['#EXTM3U',
+        ...(broadcastId ? [`#EXT-X-SESSION-DATA:DATA-ID="BROADCAST-ID",VALUE="${broadcastId}"`] : []),
         `#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=${VARIANT.resolution},CODECS="${VARIANT.codecs}",FRAME-RATE=${VARIANT.frameRate}`,
         urlFor, ''].join('\n');
 }
 
 // Mirrors what hookWorkerFetch does when the player first loads the master playlist: one StreamInfo per channel
 // and every variant URL registered in StreamInfosByUrl.
-export function registerStream(w, channel = 'testchan') {
-    const url = nativeUrl(channel);
-    const master = masterPlaylist(url);
+export function registerStream(w, channel = 'testchan', { broadcastId, session = '' } = {}) {
+    const url = nativeUrl(channel) + session;
+    const master = masterPlaylist(url, broadcastId);
     const si = w.get('createStreamInfo')(channel, master, '?allow_source=true');
-    const attrs = w.get('parseAttributes')(master.split('\n')[1]); // same parser, same value types as the real registration code
+    const attrs = w.get('parseAttributes')(master.split('\n').find(l => l.startsWith('#EXT-X-STREAM-INF'))); // same parser, same value types as the real registration code
     const info = { Resolution: attrs['RESOLUTION'], FrameRate: attrs['FRAME-RATE'], Codecs: attrs['CODECS'] || '', Audio: attrs['AUDIO'] || '', Video: attrs['VIDEO'] || '', Subtitles: attrs['SUBTITLES'] || '', Url: url };
     si.Urls[url] = info;
     si.ResolutionList.push(info);

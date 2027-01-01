@@ -2,6 +2,11 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.4 (January 1, 2027)
+
+- Fixed the script sometimes trying to block an ad on a stream that had just ended, instead of letting Twitch show the offline page.
+- A streamer dropping out during an ad break is now noticed.
+
 ## 68.25.3 (January 1, 2027)
 
 - Simpler description in Tampermonkey and on Greasy Fork. No change to how the script works.

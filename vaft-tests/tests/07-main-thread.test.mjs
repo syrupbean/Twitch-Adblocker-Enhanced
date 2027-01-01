@@ -174,3 +174,37 @@ test('cross-tab: a signal received from another tab is not re-broadcast', () => 
     const { ctx, store } = endRig(); ctx.handleStreamEnded('endlist', true);
     assert.equal(store.has('twitchAdSolutions_offlineSignal'), false);
 });
+
+// ---------- 68.25.4: an ad on a stream that just ended ---------------------------------------------------------
+function endedRig(stored) {
+    const ss = new Map(stored ? [['twitchAdSolutions_endedStream', typeof stored === 'string' ? stored : JSON.stringify(stored)]] : []);
+    const reloads = [];
+    const { store, api } = lsOf();
+    const ctx = sandbox({
+        localStorage: api, Date: { now: () => 1_000_000 }, document: { hidden: false, addEventListener() {} },
+        sessionStorage: { getItem: (k) => ss.has(k) ? ss.get(k) : null, setItem: (k, v) => ss.set(k, String(v)) },
+        ENDED_STREAM_KEY: 'twitchAdSolutions_endedStream', setInterval: () => 1, setTimeout: () => 1,
+        playerBufferState: {}, streamEndState: { timer: null, reloads: [] }, isActivelyStrippingAds: false,
+        updateAdblockBanner() {}, getChannelNameFromPath: () => 'somechannel', isTwitchOfflineUiVisible: () => false,
+        checkStreamEndPlayback() {}, doTwitchPlayerTask: (...a) => reloads.push(a[2]),
+    }, ['rememberEndedStream', 'getEndedStreamsForWorker', 'handleStreamEnded']);
+    return { ctx, store, reloads };
+}
+test('ended stream: the ending reloads the player once; an ad on the finished stream does not reload it again', () => {
+    const r = endedRig();
+    r.ctx.handleStreamEnded('endlist');
+    assert.deepEqual(r.reloads, ['stream-ended']);
+    r.ctx.handleStreamEnded('ended-stream-ad');
+    assert.deepEqual(r.reloads, ['stream-ended']);
+    const fresh = endedRig(); // after a page reload nothing is being watched yet
+    fresh.ctx.handleStreamEnded('ended-stream-ad');
+    assert.deepEqual(fresh.reloads, []);
+    assert.equal(fresh.store.has('twitchAdSolutions_offlineSignal'), false, 'and other tabs are left alone');
+});
+test('ended stream: remembered for the next worker for 3 minutes, and bad data is ignored', () => {
+    const info = { channel: 'somechannel', broadcastId: 'b1', livePdt: 5, at: 1_000_000 };
+    const r = endedRig(); r.ctx.rememberEndedStream(info); r.ctx.rememberEndedStream(null); r.ctx.rememberEndedStream(undefined);
+    assert.equal(JSON.stringify(r.ctx.getEndedStreamsForWorker()), JSON.stringify({ somechannel: info }));
+    assert.equal(JSON.stringify(endedRig({ ...info, at: 1_000_000 - 180_001 }).ctx.getEndedStreamsForWorker()), '{}');
+    for (const bad of ['not json', { channel: '`;alert(1)//', at: 1_000_000 }, {}]) assert.equal(JSON.stringify(endedRig(bad).ctx.getEndedStreamsForWorker()), '{}');
+});
