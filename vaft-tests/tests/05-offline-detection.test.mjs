@@ -118,9 +118,97 @@ test('stalled live edge: reported once after 20s without advancing, re-armed whe
     at(1060000); await poll(live(1002)); assert.equal(ended().length, 2, 'a new stall is reported again');
 });
 
-test('a stalled edge is not reported while an ad break is being handled (numbering is rewritten then)', async () => {
+// In 14 recorded ad breaks (ryanbr's project) the live edge never stood still for more than 10s during an ad.
+test('REGRESSION (68.25.4): a streamer dropping during an ad break is noticed, but only after 30s', async () => {
     const { at, poll, ended } = setup();
     at(1000000); await poll(adBreak());
-    at(1030000); await poll(adBreak());
+    at(1025000); await poll(adBreak()); assert.equal(ended().length, 0, '25s: could still be a slow ad');
+    at(1031000); await poll(adBreak()); assert.equal(ended().length, 1);
+    assert.equal(ended()[0].kind, 'stalled');
+});
+
+test('an ad break whose playlist keeps moving is never reported as stalled', async () => {
+    const { at, poll, ended } = setup();
+    for (let i = 0; i < 40; i++) { at(1000000 + i * 2000); await poll(adBreak(1000 + i)); }
     assert.equal(ended().length, 0);
+});
+
+// Field report 2027-01-01: after a stream ended, the script reloaded the player, Twitch opened the new session with a
+// preroll, and the script probed site-PS4 and stripped ads on a stream that was over instead of showing the offline page.
+function endThenNewSession({ firstId, secondId, gapMs = 4000, newText }) {
+    const w = createWorkerScope();
+    w.run('globalThis.__t = 1000000; Date.now = () => globalThis.__t;');
+    const net = installFakeNetwork(w, () => backupLive());
+    const run = (url, text) => w.get('processM3U8')(url, text, net.realFetch);
+    const one = registerStream(w, 'testchan', { broadcastId: firstId });
+    return (async () => {
+        assert.equal(await run(one.url, playlist({ seq: 1000, segs: repeat('live', 8), endlist: true })), null, 'precondition: the stream ended');
+        w.run('globalThis.__t += ' + gapMs);
+        const two = registerStream(w, 'testchan', { broadcastId: secondId, session: '?s=2' });
+        w.posted.length = 0; net.requests.length = 0;
+        const out = await run(two.url, newText);
+        return { w, out, two, requests: net.requests, ended: w.posted.filter(p => p.key === 'StreamEnded') };
+    })();
+}
+const preroll = (seq = 990) => playlist({ seq, segs: repeat('ad', 8), ranges: [adRange({ startMs: T0 })] });
+
+test('REGRESSION (68.25.4): an ad on a stream that just ended gets a 404, not a backup search', async () => {
+    const r = await endThenNewSession({ firstId: 'b1', secondId: 'b1', newText: preroll() });
+    assert.equal(r.out, null);
+    assert.equal(r.requests.length, 0, 'no backup (site-PS4 or other) may be requested');
+    assert.equal(r.two.si.IsShowingAd, false);
+    assert.equal(r.ended.length, 1);
+    assert.equal(r.ended[0].kind, 'ended-stream-ad');
+});
+
+test('the streamer starting a NEW broadcast right away gets normal ad blocking', async () => {
+    const r = await endThenNewSession({ firstId: 'b1', secondId: 'b2', newText: preroll() });
+    assert.notEqual(r.out, null);
+    assert.ok(r.requests.length > 0, 'backups are searched as usual');
+    assert.equal(r.two.si.IsShowingAd, true);
+    assert.equal(r.ended.length, 0);
+});
+
+test('live video newer than the ending proves the stream is back, even under the same broadcast ID', async () => {
+    const back = playlist({ seq: 1050, segs: [...repeat('live', 4), ...repeat('ad', 4)], ranges: [adRange({ startMs: T0 })] });
+    const r = await endThenNewSession({ firstId: 'b1', secondId: 'b1', newText: back });
+    assert.notEqual(r.out, null);
+    assert.equal(r.two.si.IsShowingAd, true);
+});
+
+test('the ending is forgotten: after 3 minutes with an ID, after 1 minute without one', async () => {
+    assert.equal((await endThenNewSession({ firstId: 'b1', secondId: 'b1', gapMs: 170000, newText: preroll() })).out, null);
+    assert.notEqual((await endThenNewSession({ firstId: 'b1', secondId: 'b1', gapMs: 181000, newText: preroll() })).out, null);
+    assert.equal((await endThenNewSession({ gapMs: 50000, newText: preroll() })).out, null);
+    assert.notEqual((await endThenNewSession({ gapMs: 61000, newText: preroll() })).out, null);
+});
+
+test('only a real ENDLIST marks a broadcast as ended: empty bodies and other channels do not', async () => {
+    const w = createWorkerScope(); const net = installFakeNetwork(w, () => backupLive());
+    const a = registerStream(w, 'testchan', { broadcastId: 'b1' });
+    await w.get('processM3U8')(a.url, '', net.realFetch); assert.equal(await w.get('processM3U8')(a.url, '', net.realFetch), null);
+    const b = registerStream(w, 'testchan', { broadcastId: 'b1', session: '?s=2' });
+    assert.notEqual(await w.get('processM3U8')(b.url, preroll(), net.realFetch), null);
+    await w.get('processM3U8')(b.url, playlist({ seq: 1000, segs: repeat('live', 8), endlist: true }), net.realFetch);
+    const other = registerStream(w, 'otherchan', { broadcastId: 'b9' });
+    assert.notEqual(await w.get('processM3U8')(other.url, preroll(), net.realFetch), null);
+});
+
+test('the ending reaches a replaced worker: the report carries what the next worker needs', async () => {
+    const w = createWorkerScope(); const net = installFakeNetwork(w, () => backupLive());
+    const a = registerStream(w, 'testchan', { broadcastId: 'b1' });
+    await w.get('processM3U8')(a.url, playlist({ seq: 1000, segs: repeat('live', 8), endlist: true }), net.realFetch);
+    const info = w.posted.find(p => p.key === 'StreamEnded').ended;
+    assert.equal(info.channel, 'testchan'); assert.equal(info.broadcastId, 'b1');
+    const w2 = createWorkerScope(); const net2 = installFakeNetwork(w2, () => backupLive());
+    w2.run('EndedStreams = ' + JSON.stringify({ testchan: info }) + ';');
+    const b = registerStream(w2, 'testchan', { broadcastId: 'b1' });
+    assert.equal(await w2.get('processM3U8')(b.url, preroll(), net2.realFetch), null);
+});
+
+test('the broadcast ID is read from both master playlist formats', () => {
+    const f = createWorkerScope().get('getBroadcastIdFromM3u8');
+    assert.equal(f('#EXTM3U\n#EXT-X-SESSION-DATA:DATA-ID="BROADCAST-ID",VALUE="322511834073"\n'), '322511834073');
+    assert.equal(f('#EXTM3U\n#EXT-X-TWITCH-INFO:NODE="x",BROADCAST-ID="319322750566",STREAM-TIME="7558.3"\n'), '319322750566');
+    assert.equal(f('#EXTM3U\n'), ''); assert.equal(f(null), '');
 });

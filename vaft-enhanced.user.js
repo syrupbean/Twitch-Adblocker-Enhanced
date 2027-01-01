@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.3
+// @version      68.25.4
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -12,9 +12,9 @@
 // @updateURL    https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
 // @downloadURL  https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js
 // ==/UserScript==
-// Twitch Adblocker Enhanced. Copyright (C) 2026-2027 syrupbean, for the original modifications.
+// Twitch Adblocker Enhanced. Copyright (C) 2026-present syrupbean, for the original modifications.
 // https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// A modified version (since December 2026) of Helli24's TwitchAdSolutions vaft, which builds on work by ryanbr, pixeltris
+// A modified version (since early 2026) of Helli24's TwitchAdSolutions vaft, which builds on work by ryanbr, pixeltris
 // and cleanlock. Licensed under GPL-3.0-only, with no warranty. See LICENSE, NOTICE.md (required attribution) and
 // THIRD-PARTY-LICENSES.md in the repository above.
 (function() {
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.3)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.3 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.4)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.4 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -188,6 +188,7 @@
         scope.StreamInfoMaxAgeMs = 30 * 60 * 1000;
         // Per-channel learned Source-tier backup preference (never autoplay/pbp). Synced from main thread.
         scope.ChannelMemoryByName = Object.create(null);
+        scope.EndedStreams = Object.create(null);// 68.25.4: channel -> { channel, broadcastId, livePdt, at } of a broadcast that just ended (see isAdOnEndedStream)
     }
     // Drops streams the player has left: not polled for StreamInfoMaxAgeMs while another stream in this
     // worker was. Age alone is not enough. A paused player polls nothing but keeps its variant URLs and
@@ -328,6 +329,7 @@
             HasCheckedUnknownTags: false,
             HasLoggedAdAttributes: false,
             HasLoggedUnknownSignifiers: false,
+            EndedAdNotified: false,// 68.25.4: the 'ended-stream-ad' report was sent for this session
             LoggedOfflineTransition: false,// Detection diagnostic: set when m3u8 transitions to offline-shape mid-session.
             ConsecutiveTokenFetchFailures: 0,// Detection diagnostic: counter for consecutive failed access-token fetches across player types. Logged at threshold, reset on success.
             LoggedTokenFailureStreak: false,// Once-per-streak guard for the threshold log.
@@ -557,6 +559,9 @@
                     ${parseAttributes.toString()}
                     ${getWasmWorkerJs.toString()}
                     ${getServerTimeFromM3u8.toString()}
+                    ${getBroadcastIdFromM3u8.toString()}
+                    ${getNewestLiveTimeMs.toString()}
+                    ${isAdOnEndedStream.toString()}
                     ${replaceServerTimeInM3u8.toString()}
                     ${pruneStreamInfos.toString()}
                     ${createStreamInfo.toString()}
@@ -586,6 +591,7 @@
                     KeepBackupSessions = ${KeepBackupSessions};
                     WarmBackup = ${WarmBackup};
                     SitePs4Backup = ${SitePs4Backup};
+                    EndedStreams = ${JSON.stringify(getEndedStreamsForWorker())};
                     StaggeredBackupSessions = ${StaggeredBackupSessions};
                     BackupSwapFirst = ${BackupSwapFirst};
                     DisableAdSpoofing = ${DisableAdSpoofing};
@@ -720,7 +726,10 @@
                         } catch {}
                     } else if (e.data.key == 'StreamEnded') {
                         if (e.data.kind === 'stalled') handleStalledPlaylist();
-                        else handleStreamEnded(e.data.kind);
+                        else {
+                            rememberEndedStream(e.data.ended);
+                            handleStreamEnded(e.data.kind);
+                        }
                     } else if (e.data.key == 'UpdateAdBlockBanner') {
                         updateAdblockBanner(e.data);
                         // Track backup stream switches (start and end of ad break)
@@ -1074,6 +1083,45 @@
             }
             return realFetch.apply(this, arguments);
         };
+    }
+    // 68.25.4: the ID of the broadcast, in either master playlist format ('' when there is none).
+    function getBroadcastIdFromM3u8(encodingsM3u8) {
+        const match = /DATA-ID="BROADCAST-ID",VALUE="([^"]+)"/.exec(encodingsM3u8 || '') || /BROADCAST-ID="([^"]+)"/.exec(encodingsM3u8 || '');
+        return match ? match[1] : '';
+    }
+    // 68.25.4: when the newest live (non-ad) segment of a media playlist was broadcast, in ms (0 when unknown).
+    function getNewestLiveTimeMs(textStr) {
+        let segmentTime = 0;
+        let newest = 0;
+        for (const line of (textStr || '').split(/\r?\n/)) {
+            if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) {
+                segmentTime = Date.parse(line.slice(25)) || 0;
+            } else if (line.startsWith('#EXTINF:') && segmentTime) {
+                if (line.includes(',live') && segmentTime > newest) newest = segmentTime;
+                segmentTime += (parseFloat(line.slice(8)) || 0) * 1000;
+            }
+        }
+        return newest;
+    }
+    // 68.25.4 (field report): when a stream ends, the player is reloaded so Twitch shows its offline page. For a while
+    // Twitch still opens a session on the finished stream, with a preroll. That ad was handled like any other: site-PS4
+    // and the other backups were probed and the ad stripped, which kept the player busy instead of going offline.
+    // True only while the ad belongs to the broadcast that ended: another broadcast ID, or live video newer than the
+    // ending, means the streamer is back. Without an ID it is trusted for 1 minute, with one for 3.
+    function isAdOnEndedStream(streamInfo, textStr, now) {
+        const channel = String(streamInfo.ChannelName || '').toLowerCase();
+        const ended = EndedStreams[channel];
+        if (!ended) return false;
+        const broadcastId = getBroadcastIdFromM3u8(streamInfo.EncodingsM3U8);
+        const idsKnown = !!(broadcastId && ended.broadcastId);
+        const newestLive = getNewestLiveTimeMs(textStr);
+        if (now - ended.at > (idsKnown ? 180000 : 60000)
+            || (idsKnown && broadcastId !== ended.broadcastId)
+            || (newestLive && ended.livePdt && newestLive > ended.livePdt + 10000)) {
+            delete EndedStreams[channel];
+            return false;
+        }
+        return true;
     }
     function getServerTimeFromM3u8(encodingsM3u8) {
         if (V2API) {
@@ -2544,8 +2592,20 @@
                         streamInfo.BackupEncodingsM3U8Cache[k] = null;
                     }
                 }
+                // 68.25.4: remember which broadcast ended. Only for ENDLIST: an empty body or an HTTP error can also be a
+                // glitch or an expired session of a stream that is still live.
+                let ended = null;
+                if (hasEndList && streamInfo.ChannelName) {
+                    ended = {
+                        channel: String(streamInfo.ChannelName).toLowerCase(),
+                        broadcastId: getBroadcastIdFromM3u8(streamInfo.EncodingsM3U8),
+                        livePdt: getNewestLiveTimeMs(textStr),
+                        at: nowMs
+                    };
+                    EndedStreams[ended.channel] = ended;
+                }
                 // Main thread: drop stuck ad state + optional player reload / offline auto-refresh
-                try { postMessage({ key: 'StreamEnded', kind: hasEndList ? 'endlist' : 'empty-playlist' }); } catch {}
+                try { postMessage({ key: 'StreamEnded', kind: hasEndList ? 'endlist' : 'empty-playlist', ended: ended }); } catch {}
                 try { postMessage({ key: 'OfflineAutoRefresh' }); } catch {}
             }
             // Confirmed offline: real 404 so the player stops and Twitch can show the offline screen.
@@ -2563,9 +2623,11 @@
         }
 
         // Stalled-playlist watch: the newest segment number stops moving while the playlist still looks live
-        // (streamer dropped, Twitch is holding the channel). Skipped during ad handling, where the playlist
-        // numbering is rewritten. Reported once per stall; the main thread only reacts if the picture is frozen too.
-        if (hasSegments && !looksOffline && !streamInfo.IsShowingAd && !streamInfo.IsUsingModifiedM3U8) {
+        // (streamer dropped, Twitch is holding the channel). Reported once per stall; the main thread only reacts if the
+        // picture is frozen too. 68.25.4: also during ad breaks, where a dropped stream used to go unnoticed, but only
+        // after 30s (in 14 recorded breaks the native playlist never stood still for more than 10s).
+        if (hasSegments && !looksOffline) {
+            const stallLimitMs = (streamInfo.IsShowingAd || streamInfo.IsUsingModifiedM3U8) ? 30000 : STALE_PLAYLIST_MS;
             const seqMatch = safeText.match(/#EXT-X-MEDIA-SEQUENCE:(\d+)/);
             if (seqMatch) {
                 const liveEdge = parseInt(seqMatch[1], 10) + extInfCount;
@@ -2573,12 +2635,21 @@
                     streamInfo.LastLiveEdgeSeq = liveEdge;
                     streamInfo.LastLiveEdgeAt = nowMs;
                     streamInfo.StalledNotified = false;
-                } else if (!streamInfo.StalledNotified && streamInfo.LastLiveEdgeAt && nowMs - streamInfo.LastLiveEdgeAt >= STALE_PLAYLIST_MS) {
+                } else if (!streamInfo.StalledNotified && streamInfo.LastLiveEdgeAt && nowMs - streamInfo.LastLiveEdgeAt >= stallLimitMs) {
                     streamInfo.StalledNotified = true;
                     console.log('[AD DEBUG] Playlist has not advanced for ' + Math.round((nowMs - streamInfo.LastLiveEdgeAt) / 1000) + 's — streamer probably dropped, telling the player watchdog (Enhanced Offline)');
                     try { postMessage({ key: 'StreamEnded', kind: 'stalled' }); } catch {}
                 }
             }
+        }
+        // 68.25.4: an ad on the broadcast that just ended: no backup search, answer like the ending itself (404)
+        if (SimulatedAdsDepth === 0 && hasAdTags(textStr) && isAdOnEndedStream(streamInfo, textStr, nowMs)) {
+            if (!streamInfo.EndedAdNotified) {
+                streamInfo.EndedAdNotified = true;
+                console.log('[AD DEBUG] Ad on a stream that just ended — not searching for backups, letting Twitch show its offline page');
+                try { postMessage({ key: 'StreamEnded', kind: 'ended-stream-ad' }); } catch {}
+            }
+            return null;
         }
         if (!streamInfo.HasCheckedUnknownTags) {
             streamInfo.HasCheckedUnknownTags = true;
@@ -4517,6 +4588,23 @@
         } catch {}
         return false;
     }
+    // 68.25.4: the player reload or page reload after a stream end starts a new worker, which has to know that this
+    // broadcast is over. Kept per tab, and handed over when the worker is created (see isAdOnEndedStream).
+    const ENDED_STREAM_KEY = 'twitchAdSolutions_endedStream';
+    function rememberEndedStream(ended) {
+        try {
+            if (ended && ended.channel) sessionStorage.setItem(ENDED_STREAM_KEY, JSON.stringify(ended));
+        } catch {}
+    }
+    function getEndedStreamsForWorker() {
+        try {
+            const ended = JSON.parse(sessionStorage.getItem(ENDED_STREAM_KEY) || 'null');
+            if (ended && /^[a-z0-9_]+$/.test(ended.channel) && Date.now() - ended.at < 180000) {
+                return { [ended.channel]: { channel: ended.channel, broadcastId: String(ended.broadcastId || ''), livePdt: Number(ended.livePdt) || 0, at: Number(ended.at) } };
+            }
+        } catch {}
+        return {};
+    }
     function handleStreamEnded(kind, fromCrossTab) {
         try {
             streamEndState.lastEndedAt = Date.now();
@@ -4528,7 +4616,7 @@
             try { updateAdblockBanner({ hasAds: false, isStrippingAdSegments: false }); } catch {}
 
             // Cross-tab offline signal for other tabs on the same channel.
-            if (!fromCrossTab && !String(kind || '').startsWith('stalled')) {
+            if (!fromCrossTab && kind !== 'ended-stream-ad' && !String(kind || '').startsWith('stalled')) {
                 try {
                     const ch = getChannelNameFromPath();
                     if (ch) {
@@ -4561,7 +4649,10 @@
             }
 
             // Step 1: reload the player promptly so Twitch re-queries stream status.
-            if (!alreadyWatching && !reloadOff && streamEndState.reloads.length < 2) {
+            // 68.25.4: not for an ad on the finished stream: another reload would only open another session with an ad.
+            if (kind === 'ended-stream-ad') {
+                console.log('[AD DEBUG] Stream end: the new session still belongs to the finished stream — no further player reload');
+            } else if (!alreadyWatching && !reloadOff && streamEndState.reloads.length < 2) {
                 streamEndState.reloads.push(Date.now());
                 console.log('[AD DEBUG] Stream end reported (' + streamEndState.kind + ') — reloading player to surface offline state');
                 try { doTwitchPlayerTask(false, true, 'stream-ended'); } catch {}
