@@ -26,7 +26,7 @@ language.
 ## Making an update
 
 1. Run the tests before changing anything: `node vaft-tests/run-tests.mjs` (needs Node 18+, no install step).
-   One test is skipped; that is expected. There should be 0 failures.
+   There should be 0 failures. GitHub also runs them on every pull request.
 2. Make the change. For a bug, add a test that fails first.
 3. Raise the version number in every place it appears:
    - script: `@version`, the comment beside `ourTwitchAdSolutionsVersion`, and the "loading" console message

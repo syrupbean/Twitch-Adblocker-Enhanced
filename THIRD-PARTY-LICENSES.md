@@ -10,7 +10,7 @@ The script itself is licensed under the [GNU General Public License v3.0](LICENS
 |---|---|---|---|
 | [VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch) | [cleanlock](https://github.com/cleanlock) | GPL-3.0 | Code |
 | [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) | [pixeltris](https://github.com/pixeltris) and contributors | MIT | Code |
-| [TwitchAdSolutions fork](https://github.com/ryanbr/TwitchAdSolutions) | [ryanbr](https://github.com/ryanbr) | MIT | Code |
+| [TwitchAdSolutions fork](https://github.com/ryanbr/TwitchAdSolutions) | [ryanbr](https://github.com/ryanbr) | MIT | Code, and the recorded ad breaks used in the tests |
 | [TwitchAdSolutions fork](https://github.com/Helli24/TwitchAdSolutions) | [Helli24](https://github.com/Helli24) | MIT | Code |
 | [TwitchAdSolutions fork](https://github.com/xBandaku/TwitchAdSolutions) | [xBandaku](https://github.com/xBandaku) | MIT | Ideas |
 | [TTV-AB](https://github.com/GosuDRM/TTV-AB) | [GosuDRM](https://github.com/GosuDRM) | MIT with attribution | Code and ideas |
