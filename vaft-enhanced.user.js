@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.4
+// @version      68.25.5
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.4)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.4 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.5)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.5 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -212,6 +212,12 @@
             if (malformed || ((now - streamInfo.LastSeenAt) > StreamInfoMaxAgeMs && anotherStreamActive)) {
                 if (streamInfo && streamInfo.Urls) {
                     for (const url in streamInfo.Urls) {
+                        delete StreamInfosByUrl[url];
+                    }
+                }
+                // 68.25.5: Urls has no variants without RESOLUTION (audio_only); that one address kept the whole stream in memory
+                for (const url in StreamInfosByUrl) {
+                    if (streamInfo && StreamInfosByUrl[url] === streamInfo) {
                         delete StreamInfosByUrl[url];
                     }
                 }
@@ -591,7 +597,8 @@
                     KeepBackupSessions = ${KeepBackupSessions};
                     WarmBackup = ${WarmBackup};
                     SitePs4Backup = ${SitePs4Backup};
-                    EndedStreams = ${JSON.stringify(getEndedStreamsForWorker())};
+                    EndedStreams = Object.assign(Object.create(null), ${JSON.stringify(getEndedStreamsForWorker())});
+                    ChannelMemoryByName = Object.assign(Object.create(null), ${JSON.stringify(getChannelMemoryForWorker())});
                     StaggeredBackupSessions = ${StaggeredBackupSessions};
                     BackupSwapFirst = ${BackupSwapFirst};
                     DisableAdSpoofing = ${DisableAdSpoofing};
@@ -715,20 +722,20 @@
                     } else if (e.data.key == 'OfflineAutoRefresh') {
                         // Main-thread handler: worker cannot reload the page itself.
                         try {
-                            if (localStorage.getItem('twitchAdSolutions_offlineAutoRefresh') === 'true') {
+                            if (localStorage.getItem('twitchAdSolutions_offlineAutoRefresh') === 'true' && canReloadForStreamEnd(e.data.channel)) {
                                 const lastRefresh = Number(localStorage.getItem('twitchAdSolutions_lastOfflineRefresh') || 0);
                                 if (Date.now() - lastRefresh > 60000) {
                                     localStorage.setItem('twitchAdSolutions_lastOfflineRefresh', String(Date.now()));
                                     console.log('[AD DEBUG] Offline auto-refresh enabled — reloading channel in 2s');
-                                    setTimeout(() => { try { location.reload(); } catch {} }, 2000);
+                                    setTimeout(() => { try { if (canReloadForStreamEnd(e.data.channel)) location.reload(); } catch {} }, 2000);
                                 }
                             }
                         } catch {}
                     } else if (e.data.key == 'StreamEnded') {
-                        if (e.data.kind === 'stalled') handleStalledPlaylist();
+                        if (e.data.kind === 'stalled') handleStalledPlaylist(e.data.channel);
                         else {
                             rememberEndedStream(e.data.ended);
-                            handleStreamEnded(e.data.kind);
+                            handleStreamEnded(e.data.kind, false, e.data.channel);
                         }
                     } else if (e.data.key == 'UpdateAdBlockBanner') {
                         updateAdblockBanner(e.data);
@@ -884,8 +891,8 @@
                                             si.StreamEndNotified = true;
                                             si.LoggedOfflineTransition = true;
                                             console.log('[AD DEBUG] Media playlist HTTP ' + response.status + ' — stream gone, notifying StreamEnded');
-                                            postMessage({ key: 'StreamEnded', kind: 'http-' + response.status });
-                                            postMessage({ key: 'OfflineAutoRefresh' });
+                                            postMessage({ key: 'StreamEnded', kind: 'http-' + response.status, channel: si.ChannelName });
+                                            postMessage({ key: 'OfflineAutoRefresh', channel: si.ChannelName });
                                         }
                                     } catch {}
                                     resolve(response);
@@ -924,7 +931,14 @@
                                         const probeUrl = streamInfo.EncodingsM3U8.match(/^https:.*\.m3u8$/m)?.[0];
                                         if (probeUrl) {
                                             const probeResp = await realFetch(probeUrl);
-                                            if (probeResp.status !== 200) streamInfo = null;
+                                            // 68.25.5: a finished playlist still answers 200 for a while. When the streamer had already
+                                            // restarted, the player was sent back to the finished broadcast. An ENDLIST or another
+                                            // broadcast ID means this session is over.
+                                            const oldBroadcastId = getBroadcastIdFromM3u8(streamInfo.EncodingsM3U8);
+                                            const newBroadcastId = getBroadcastIdFromM3u8(encodingsM3u8);
+                                            if (probeResp.status !== 200
+                                                || (oldBroadcastId && newBroadcastId && oldBroadcastId !== newBroadcastId)
+                                                || /^#EXT-X-ENDLIST/m.test(await probeResp.text())) streamInfo = null;
                                         }
                                     } catch {
                                         // Network error on probe — treat as dead cache, start a new session
@@ -2605,8 +2619,8 @@
                     EndedStreams[ended.channel] = ended;
                 }
                 // Main thread: drop stuck ad state + optional player reload / offline auto-refresh
-                try { postMessage({ key: 'StreamEnded', kind: hasEndList ? 'endlist' : 'empty-playlist', ended: ended }); } catch {}
-                try { postMessage({ key: 'OfflineAutoRefresh' }); } catch {}
+                try { postMessage({ key: 'StreamEnded', kind: hasEndList ? 'endlist' : 'empty-playlist', channel: streamInfo.ChannelName, ended: ended }); } catch {}
+                try { postMessage({ key: 'OfflineAutoRefresh', channel: streamInfo.ChannelName }); } catch {}
             }
             // Confirmed offline: real 404 so the player stops and Twitch can show the offline screen.
             // Do NOT pass the leftover tail through — that was the original "shows the stream just before it ends" bug.
@@ -2638,7 +2652,7 @@
                 } else if (!streamInfo.StalledNotified && streamInfo.LastLiveEdgeAt && nowMs - streamInfo.LastLiveEdgeAt >= stallLimitMs) {
                     streamInfo.StalledNotified = true;
                     console.log('[AD DEBUG] Playlist has not advanced for ' + Math.round((nowMs - streamInfo.LastLiveEdgeAt) / 1000) + 's — streamer probably dropped, telling the player watchdog (Enhanced Offline)');
-                    try { postMessage({ key: 'StreamEnded', kind: 'stalled' }); } catch {}
+                    try { postMessage({ key: 'StreamEnded', kind: 'stalled', channel: streamInfo.ChannelName }); } catch {}
                 }
             }
         }
@@ -2647,7 +2661,7 @@
             if (!streamInfo.EndedAdNotified) {
                 streamInfo.EndedAdNotified = true;
                 console.log('[AD DEBUG] Ad on a stream that just ended — not searching for backups, letting Twitch show its offline page');
-                try { postMessage({ key: 'StreamEnded', kind: 'ended-stream-ad' }); } catch {}
+                try { postMessage({ key: 'StreamEnded', kind: 'ended-stream-ad', channel: streamInfo.ChannelName }); } catch {}
             }
             return null;
         }
@@ -4498,7 +4512,7 @@
     function checkPlayerErrorRecovery() {
         try {
             // A stream that just ended legitimately errors out: leave it to Twitch's offline screen.
-            if (Date.now() - streamEndState.lastEndedAt < 120000) return;
+            if (streamEndedRecently(120000)) return;
             const code = findPlayerErrorCode();
             if (!code) {
                 playerErrorState.firstSeenAt = 0;
@@ -4530,7 +4544,23 @@
     // Path: clear stuck ad state → soft player reload → if offline UI still missing, reload the page once.
     // Opt-out player reload: twitchAdSolutions_streamEndReload=false
     // Opt-out page reload:   twitchAdSolutions_streamEndPageReload=false
-    const streamEndState = { timer: null, startedAt: 0, kind: '', lastTime: -1, lastTimeAt: 0, reloads: [], pageReloadDone: false, lastEndedAt: 0, visibilityHooked: false };
+    const streamEndState = { timer: null, startedAt: 0, channel: '', kind: '', lastTime: -1, lastTimeAt: 0, reloads: [], pageReloadDone: false, lastEndedAt: 0, visibilityHooked: false };
+    // 68.25.5: Twitch changes channel without loading a new page (raid, click, mini player), so a stream end must only act
+    // on the channel it is about. channel: the one that ended, as reported by the worker ('' or undefined when unknown).
+    function leftEndedStream(channel) {
+        const here = getChannelNameFromPath();
+        return !!(channel && here && here !== String(channel).toLowerCase());
+    }
+    // 68.25.5: a page reload only helps where the channel's own player is the page, not while browsing with the mini player.
+    function canReloadForStreamEnd(channel) {
+        if (leftEndedStream(channel)) return false;
+        if (!/^(www|m)\.twitch\.tv$/i.test(location.hostname || '')) return true;// embedded player
+        const path = location.pathname || '';
+        return /^\/(popout|embed|moderator)\//i.test(path) || (!!getChannelNameFromPath() && /^\/[^\/]+\/?$/.test(path));
+    }
+    function streamEndedRecently(ms) {
+        return Date.now() - (streamEndState.lastEndedAt || 0) < ms && !leftEndedStream(streamEndState.channel);
+    }
     function stopStreamEndWatch() {
         if (streamEndState.timer) {
             clearInterval(streamEndState.timer);
@@ -4544,7 +4574,7 @@
     // watches: the full stream-end handling starts once the video has really stopped (not paused by the viewer), and the
     // watch gives up quietly after 25s if the picture kept moving (the stream came back).
     const stalledWatch = { timer: null, startedAt: 0, lastTime: -1, lastMoveAt: 0 };
-    function handleStalledPlaylist() {
+    function handleStalledPlaylist(channel) {
         try {
             if (stalledWatch.timer || streamEndState.timer) return;
             stalledWatch.startedAt = Date.now();
@@ -4556,7 +4586,7 @@
             stalledWatch.timer = setInterval(function() {
                 try {
                     const now = Date.now();
-                    if (now - stalledWatch.startedAt > 25000) { stopWatch(); return; }
+                    if (now - stalledWatch.startedAt > 25000 || leftEndedStream(channel)) { stopWatch(); return; }
                     const video = getPlayerVideoElement();
                     if (!video) { stopWatch(); return; }
                     if (video.currentTime !== stalledWatch.lastTime) {
@@ -4567,11 +4597,15 @@
                     if (now - stalledWatch.lastMoveAt >= 3000) {
                         stopWatch();
                         console.log('[AD DEBUG] Playlist stalled and the picture is frozen — handling as stream end');
-                        handleStreamEnded('stalled-frozen');
+                        handleStreamEnded('stalled-frozen', false, channel);
                     }
                 } catch { stopWatch(); }
             }, 1000);
         } catch {}
+    }
+    // 68.25.5: a label such as "Offline" or "name is offline", not a sentence or a name that contains the word.
+    function isOfflineLabel(text) {
+        return /^(.{1,40} (is|went) (currently )?)?offline\.?$/i.test(String(text || '').trim());
     }
     function isTwitchOfflineUiVisible() {
         try {
@@ -4581,7 +4615,14 @@
             if (document.querySelector('.content-overlay-gate')) return true;
             if (document.querySelector('[data-a-target="player-overlay-offline"]')) return true;
             const gate = document.querySelector('.home-carousel-info, .channel-root__info, [data-a-target="channel-home-page"]');
-            if (gate && /offline|is offline|went offline|stream is offline/i.test(gate.textContent || '')) return true;
+            // 68.25.5: label by label. This area also holds the channel name and stream title, so "OfflineTV" or a title with
+            // the word "offline" used to count as the offline page, and a real ending was then left alone.
+            if (gate && /offline/i.test(gate.textContent || '')) {
+                for (const el of [gate, ...gate.querySelectorAll('*')]) {
+                    const ownText = [...el.childNodes].map((n) => n.nodeType === 3 ? n.textContent : '').join('');
+                    if (isOfflineLabel(ownText) && !el.closest('[data-a-target="stream-title"]')) return true;
+                }
+            }
             // Player error with offline wording
             const err = document.querySelector('[data-a-target="player-overlay-content-gate"] p, .player-error-message, [data-a-target="player-overlay-modal"]');
             if (err && /offline|not available|ended/i.test(err.textContent || '')) return true;
@@ -4605,9 +4646,14 @@
         } catch {}
         return {};
     }
-    function handleStreamEnded(kind, fromCrossTab) {
+    function handleStreamEnded(kind, fromCrossTab, channel) {
         try {
+            if (leftEndedStream(channel)) {
+                console.log('[AD DEBUG] Stream end reported for ' + channel + ', which is no longer the channel on this page — ignored');
+                return;
+            }
             streamEndState.lastEndedAt = Date.now();
+            streamEndState.channel = channel || getChannelNameFromPath() || '';
             playerBufferState.inAdBreak = false;
             playerBufferState.allBackupsAdLaden = false;
             playerBufferState.adStallStartAt = 0;
@@ -4618,7 +4664,7 @@
             // Cross-tab offline signal for other tabs on the same channel.
             if (!fromCrossTab && kind !== 'ended-stream-ad' && !String(kind || '').startsWith('stalled')) {
                 try {
-                    const ch = getChannelNameFromPath();
+                    const ch = streamEndState.channel;
                     if (ch) {
                         localStorage.setItem('twitchAdSolutions_offlineSignal', JSON.stringify({
                             channel: ch,
@@ -4686,7 +4732,7 @@
     function checkStreamEndPlayback() {
         try {
             const now = Date.now();
-            if (now - streamEndState.startedAt > 90000) {
+            if (now - streamEndState.startedAt > 90000 || leftEndedStream(streamEndState.channel)) {
                 stopStreamEndWatch();
                 return;
             }
@@ -4714,6 +4760,7 @@
             if (!pageReloadOff && !streamEndState.pageReloadDone && (now - streamEndState.startedAt) >= waitMs) {
                 streamEndState.pageReloadDone = true;
                 stopStreamEndWatch();
+                if (!canReloadForStreamEnd(streamEndState.channel)) return;// 68.25.5: browsing with the mini player
                 // Cooldown so we do not loop reload if detection fires again on the offline page.
                 try {
                     // Per-tab cooldown (sessionStorage + channel path) so one tab does not block another.
@@ -6198,6 +6245,21 @@
             });
         } catch {}
     }
+    // 68.25.5: for the options a new worker starts with. It was only sent shortly after the page loaded, so every player
+    // reload and every change of channel without a page load started without it.
+    function getChannelMemoryForWorker() {
+        const result = {};
+        try {
+            const store = loadChannelMemoryStore();
+            for (const channel of Object.keys(store)) {
+                const entry = store[channel];
+                if (!/^[a-z0-9_]+$/.test(channel) || !entry || !Array.isArray(entry.preferred)) continue;
+                const preferred = entry.preferred.filter((t) => SOURCE_TIER.has(t)).slice(0, 4);
+                if (preferred.length) result[channel] = { preferred: preferred, allAdLadenStreak: Number(entry.allAdLadenStreak) || 0 };
+            }
+        } catch {}
+        return result;
+    }
     function recordChannelBackupResult(data) {
         try {
             const channel = String(data.channel || getChannelNameFromPath() || '').toLowerCase();
@@ -6213,6 +6275,8 @@
             const bt = data.backupType;
             if (bt && SOURCE_TIER.has(bt) && !data.allAdLaden) {
                 entry.wins = entry.wins || {};
+                // 68.25.5: older results fade, so the order follows what works now instead of what worked weeks ago
+                for (const t of Object.keys(entry.wins)) entry.wins[t] = Math.min(entry.wins[t], 5) * (t === bt ? 1 : 0.7);
                 entry.wins[bt] = (entry.wins[bt] || 0) + 1;
                 entry.preferred = Object.keys(entry.wins).sort((a, b) => entry.wins[b] - entry.wins[a]).slice(0, 4);
                 console.log('[AD DEBUG] Channel memory updated for ' + channel + ': preferred=' + entry.preferred.join(',') + ' streak=' + (entry.allAdLadenStreak || 0));
@@ -6267,7 +6331,7 @@
         // supposed to be playing) and right after a stream end. Logs once per change so it can be checked in the console.
         try {
             if (playerBufferState.inAdBreak) return;
-            if (Date.now() - (streamEndState.lastEndedAt || 0) < 180000) return;
+            if (streamEndedRecently(180000)) return;
             const found = getPlayerAndState();
             const player = found && found.player;
             if (!player || typeof player.getQualities !== 'function' || typeof player.setQuality !== 'function') return;
@@ -6294,7 +6358,7 @@
             const here = getChannelNameFromPath();
             if (!here || here !== String(data.channel).toLowerCase()) return;
             console.log('[AD DEBUG] Cross-tab offline signal for ' + here + ' (' + data.kind + ')');
-            handleStreamEnded(data.kind || 'cross-tab', true);
+            handleStreamEnded(data.kind || 'cross-tab', true, data.channel);
         } catch {}
     });
 

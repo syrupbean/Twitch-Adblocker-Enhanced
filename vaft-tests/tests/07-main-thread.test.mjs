@@ -10,6 +10,7 @@ function sandbox(stubs = {}, fns = []) {
     for (const f of fns) { const code = extractFunction(src, f); assert.ok(code, 'missing function ' + f); vm.runInContext(code, ctx); }
     return ctx;
 }
+const streamEndFns = ['leftEndedStream', 'canReloadForStreamEnd', 'streamEndedRecently'];
 const lsOf = (init = {}) => {
     const store = new Map(Object.entries(init));
     return { store, api: { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)) } };
@@ -27,8 +28,8 @@ function qualityRig({ saved = null, alwaysSource = false, group = 'auto', inAdBr
     const ctx = sandbox({
         localStorage: api, window: {}, Date: { now: () => 10_000_000 },
         playerBufferState: { inAdBreak }, streamEndState: { lastEndedAt: endedAgoMs === Infinity ? 0 : 10_000_000 - endedAgoMs },
-        getPlayerAndState: () => ({ player }),
-    }, ['restorePreferredQuality']);
+        getPlayerAndState: () => ({ player }), getChannelNameFromPath: () => 'somechannel',
+    }, [...streamEndFns, 'restorePreferredQuality']);
     return { ctx, store, calls, player };
 }
 const parsed = (store) => JSON.parse(store.get('video-quality'));
@@ -83,7 +84,7 @@ test('quality: a player already on the wanted quality, or not offering it, is le
 test('quality: a player without the quality API, or no player at all, never throws', () => {
     const { api } = lsOf();
     for (const found of [{ player: { core: { state: { quality: { group: 'auto' } } } } }, {}, null]) {
-        const ctx = sandbox({ localStorage: api, window: {}, Date, playerBufferState: { inAdBreak: false }, streamEndState: { lastEndedAt: 0 }, getPlayerAndState: () => found }, ['restorePreferredQuality']);
+        const ctx = sandbox({ localStorage: api, window: {}, Date, playerBufferState: { inAdBreak: false }, streamEndState: { lastEndedAt: 0 }, getPlayerAndState: () => found, getChannelNameFromPath: () => 'somechannel' }, [...streamEndFns, 'restorePreferredQuality']);
         assert.doesNotThrow(() => ctx.restorePreferredQuality());
     }
 });
@@ -99,8 +100,8 @@ function stalledRig({ video, streamTimer = null } = {}) {
         stalledWatch: { timer: null, startedAt: 0, lastTime: -1, lastMoveAt: 0 },
         streamEndState: { timer: streamTimer },
         getPlayerVideoElement: () => video,
-        handleStreamEnded: (kind) => ended.push(kind),
-    }, ['handleStalledPlaylist']);
+        handleStreamEnded: (kind) => ended.push(kind), getChannelNameFromPath: () => 'somechannel',
+    }, [...streamEndFns, 'handleStalledPlaylist']);
     const advance = (ms, n = 1) => { for (let i = 0; i < n; i++) { clock.t += ms; if (tick) tick(); } };
     return { ctx, clock, advance, ended, isWatching: () => tick !== null };
 }
@@ -155,7 +156,7 @@ function endRig() {
         localStorage: api, Date, document: { hidden: false, addEventListener() {} },
         playerBufferState: {}, streamEndState: { timer: null, reloads: [] }, isActivelyStrippingAds: false,
         updateAdblockBanner() {}, getChannelNameFromPath: () => 'somechannel', isTwitchOfflineUiVisible: () => true,
-    }, ['handleStreamEnded']);
+    }, [...streamEndFns, 'handleStreamEnded']);
     return { ctx, store };
 }
 test('cross-tab: a real ending is broadcast to other tabs on the channel', () => {
@@ -187,7 +188,7 @@ function endedRig(stored) {
         playerBufferState: {}, streamEndState: { timer: null, reloads: [] }, isActivelyStrippingAds: false,
         updateAdblockBanner() {}, getChannelNameFromPath: () => 'somechannel', isTwitchOfflineUiVisible: () => false,
         checkStreamEndPlayback() {}, doTwitchPlayerTask: (...a) => reloads.push(a[2]),
-    }, ['rememberEndedStream', 'getEndedStreamsForWorker', 'handleStreamEnded']);
+    }, ['rememberEndedStream', 'getEndedStreamsForWorker', ...streamEndFns, 'handleStreamEnded']);
     return { ctx, store, reloads };
 }
 test('ended stream: the ending reloads the player once; an ad on the finished stream does not reload it again', () => {
