@@ -6,6 +6,7 @@ What changed in each version of Twitch Adblocker Enhanced, newest first.
 
 - Fixed the script sometimes trying to block an ad on a stream that had just ended, instead of letting Twitch show the offline page.
 - A streamer dropping out during an ad break is now noticed.
+- Fixed a performance glitch found while fixing the offline issue: the script could keep sending repeated requests to Twitch after a stream had ended.
 
 ## 68.25.3 (January 1, 2027)
 
