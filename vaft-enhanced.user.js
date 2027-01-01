@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.5
+// @version      68.25.6
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.5)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.5 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.6)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.6 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -158,6 +158,8 @@
         scope.LiveRecordingKeepMs = 600000;// a recording found is looked up again after this
         scope.LiveRecordingRetryMs = 60000;// after a lookup without a usable recording
         scope.LiveRecordingRequestTimeoutMs = 5000;
+        scope.TwitchAnswerLimitMs = 4000;// how long a request to Twitch may stay unanswered before the script moves on (68.25.6, see withTimeLimit)
+        scope.MaxUnansweredPerSearch = 2;// a backup search ends after this many unanswered requests
         scope.LiveRecordingMaxWaitMs = 2500;// how long a poll waits for the lookup that started with the break
         scope.LiveRecordingReadMs = 4000;// the recording's playlist (every segment since the stream started) is read at most this often
         scope.LiveRecordingStaleMs = 30000;// how long the last read serves when reading fails, and how long the recording may go without a new segment
@@ -552,6 +554,7 @@
                     ${useSignedOutBackupToken.toString()}
                     ${mayTryOtherBackupLogin.toString()}
                     ${switchBackupLogin.toString()}
+                    ${withTimeLimit.toString()}
                     ${beginBackupSearch.toString()}
                     ${endBackupSearch.toString()}
                     ${applyBackupPlaySession.toString()}
@@ -930,7 +933,7 @@
                                     try {
                                         const probeUrl = streamInfo.EncodingsM3U8.match(/^https:.*\.m3u8$/m)?.[0];
                                         if (probeUrl) {
-                                            const probeResp = await realFetch(probeUrl);
+                                            const probeResp = await withTimeLimit(realFetch(probeUrl));
                                             // 68.25.5: a finished playlist still answers 200 for a while. When the streamer had already
                                             // restarted, the player was sent back to the finished broadcast. An ENDLIST or another
                                             // broadcast ID means this session is over.
@@ -938,7 +941,7 @@
                                             const newBroadcastId = getBroadcastIdFromM3u8(encodingsM3u8);
                                             if (probeResp.status !== 200
                                                 || (oldBroadcastId && newBroadcastId && oldBroadcastId !== newBroadcastId)
-                                                || /^#EXT-X-ENDLIST/m.test(await probeResp.text())) streamInfo = null;
+                                                || /^#EXT-X-ENDLIST/m.test(await withTimeLimit(probeResp.text()))) streamInfo = null;
                                         }
                                     } catch {
                                         // Network error on probe — treat as dead cache, start a new session
@@ -2468,7 +2471,7 @@
                 usherUrl.searchParams.set('sig', spat.signature);
                 usherUrl.searchParams.set('token', spat.value);
                 applyBackupPlaySession(usherUrl, warmSignedOut);
-                const usherResponse = await realFetch(usherUrl.href);
+                const usherResponse = await withTimeLimit(realFetch(usherUrl.href));
                 if (usherResponse.status !== 200) {
                     console.log('[AD DEBUG] Warm backup: usher HTTP ' + usherResponse.status);
                     return;
@@ -2479,7 +2482,7 @@
                 state.clean = null;
                 console.log('[AD DEBUG] Warm backup: started a 360p (autoplay) session in the background, polled every ' + Math.round(WarmBackupPollMs / 1000) + 's so its own preroll is over before the next ad break');
             }
-            const mediaResponse = await realFetch(getStreamUrlForResolution(encodings, resolution));
+            const mediaResponse = await withTimeLimit(realFetch(getStreamUrlForResolution(encodings, resolution)));
             if (mediaResponse.status !== 200) {
                 console.log('[AD DEBUG] Warm backup: playlist HTTP ' + mediaResponse.status + ' — the session ended, a new one starts on the next poll');
                 streamInfo.BackupEncodingsM3U8Cache[type] = null;
@@ -3163,7 +3166,12 @@
                         console.log('[AD DEBUG] ' + (backToSignedIn ? 'Signed-out' : 'Signed-in') + ' backups have ads too — staying with ' + (backToSignedIn ? 'signed-in' : 'signed-out') + ' backups (SwitchBackupLogin)');
                     }
                 };
+                let unanswered = 0;
                 for (let playerTypeIndex = startIndex; !backupM3u8; playerTypeIndex++) {
+                    if (unanswered >= MaxUnansweredPerSearch) {
+                        console.log('[AD DEBUG] Backup search stopped — Twitch is not answering');
+                        break;
+                    }
                     // Fork (68.24.1): the likely types carry ads with every kind of token this search may use
                     if (playerTypeIndex >= homeTypes && homeTypes < playerTypesToTry.length && (loginSwitched || !backupSearch || !mayTryOtherBackupLogin(streamInfo)) && isLiveRecordingReady(streamInfo, currentResolution)) {
                         console.log('[AD DEBUG] Backup search stopped after ' + (Date.now() - backupSearchStart) + 'ms — the likely types carry ads and the live recording is ready; not probed: ' + playerTypesToTry.slice(playerTypeIndex).join(', ') + ' (LiveRecordingBackup)');
@@ -3212,7 +3220,7 @@
                             backupColdTokenFetches++;
                             try {
                                 const backupSignedOut = useSignedOutBackupToken(streamInfo);
-                                const accessTokenResponse = await getAccessToken(streamInfo.ChannelName, realPlayerType, backupSignedOut);
+                                const accessTokenResponse = await withTimeLimit(getAccessToken(streamInfo.ChannelName, realPlayerType, backupSignedOut));
                                 if (accessTokenResponse.status === 200) {
                                     const accessToken = await accessTokenResponse.json();
                                     // Twitch returns streamPlaybackAccessToken in two observed shapes:
@@ -3242,9 +3250,9 @@
                                     if (parseBackupCandidate(realPlayerType).hasPlatformSuffix) {
                                         urlInfo.searchParams.set('player_type', parseBackupCandidate(realPlayerType).playerType);
                                     }
-                                    const encodingsM3u8Response = await realFetch(urlInfo.href);
+                                    const encodingsM3u8Response = await withTimeLimit(realFetch(urlInfo.href));
                                     if (encodingsM3u8Response.status === 200) {
-                                        encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType] = await encodingsM3u8Response.text();
+                                        encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType] = await withTimeLimit(encodingsM3u8Response.text());
                                         streamInfo.BackupSessionStartedAt[playerType] = Date.now();
                                         delete streamInfo.BackupSessionAdSince[playerType];
                                         // Reset detection diagnostic counter on success — token fetched, m3u8 fetched.
@@ -3269,6 +3277,7 @@
                                 }
                             } catch (err) {
                                 console.log('[AD DEBUG] Access token failed for ' + realPlayerType + ': ' + err.message);
+                                if (err.isTimeLimit) unanswered++;
                                 streamInfo.FailedBackupPlayerTypes.set(realPlayerType, Date.now());
                                 streamInfo.ConsecutiveTokenFetchFailures = (streamInfo.ConsecutiveTokenFetchFailures || 0) + 1;
                                 if (streamInfo.ConsecutiveTokenFetchFailures >= 3 && !streamInfo.LoggedTokenFailureStreak) {
@@ -3280,9 +3289,9 @@
                         if (encodingsM3u8) {
                             try {
                                 const streamM3u8Url = getStreamUrlForResolution(encodingsM3u8, currentResolution, parseBackupCandidate(realPlayerType).hasPlatformSuffix);
-                                const streamM3u8Response = await realFetch(streamM3u8Url);
+                                const streamM3u8Response = await withTimeLimit(realFetch(streamM3u8Url));
                                 if (streamM3u8Response.status == 200) {
-                                    const m3u8Text = await streamM3u8Response.text();
+                                    const m3u8Text = await withTimeLimit(streamM3u8Response.text());
                                     if (isFreshM3u8 && noteSignedOutBackupResult(streamInfo, !!m3u8Text && m3u8Text.includes('#EXTINF'), 'no segments in the ' + realPlayerType + ' playlist')) {
                                         break;
                                     }
@@ -3386,6 +3395,10 @@
                                     console.log('[AD DEBUG] Backup stream fetch failed for ' + playerType + ' (status ' + streamM3u8Response.status + ')');
                                 }
                             } catch (err) {
+                                if (err.isTimeLimit) {
+                                    unanswered++;
+                                    streamInfo.FailedBackupPlayerTypes.set(realPlayerType, Date.now());
+                                }
                                 console.log('[AD DEBUG] Backup stream error for ' + playerType + ': ' + err.message);
                             }
                         }
@@ -3980,6 +3993,20 @@
     // backup tokens go out signed out unless that failed for this stream
     function useSignedOutBackupToken(streamInfo) {
         return BackupTokensSignedOut === true && !(streamInfo && (streamInfo.SignedInBackupFallback || streamInfo.SignedInBackupMode));
+    }
+    // 68.25.6: a request without an answer used to keep the player waiting for as long as the browser did: a frozen picture
+    // in an ad break, or endless loading after a player reload. Rejects with isTimeLimit after TwitchAnswerLimitMs.
+    // Worker-serialized.
+    function withTimeLimit(promise) {
+        let timer;
+        const limit = new Promise((resolve, reject) => {
+            timer = setTimeout(() => {
+                const err = new Error('no answer from Twitch within ' + (TwitchAnswerLimitMs / 1000) + 's');
+                err.isTimeLimit = true;
+                reject(err);
+            }, TwitchAnswerLimitMs);
+        });
+        return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
     }
     // Fork (68.21.4): one backup search per stream at a time. Field log #36 (v131, midroll, every signed-out and signed-in
     // type with ads): each search took 1-1.9s, so the player's next poll started its own search while the previous one ran,

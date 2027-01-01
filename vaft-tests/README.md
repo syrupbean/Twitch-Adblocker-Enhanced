@@ -33,6 +33,7 @@ Nothing is copied out of the script, so the tests cannot drift from the code.
 | 07-main-thread | `forceHighestQuality`, offline flag expiry, quality-preference parsing |
 | 08-captured-playlists | **your real playlists**, picked up automatically (see below) |
 | 09-stream-end-and-memory | raids and mini player after a stream end, restarted streams, channel memory, memory use |
+| 10-unanswered-requests | requests that Twitch never answers, or answers slowly |
 
 ## Versions
 
