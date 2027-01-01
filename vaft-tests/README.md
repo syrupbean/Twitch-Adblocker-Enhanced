@@ -31,7 +31,7 @@ Nothing is copied out of the script, so the tests cannot drift from the code.
 | 05-offline-detection | end-of-stream detection through the real `processM3U8` |
 | 06-ad-break-scenarios | whole simulated breaks: clean backup, all-backups-ad-laden, break end, token failures |
 | 07-main-thread | `forceHighestQuality`, offline flag expiry, quality-preference parsing |
-| 08-captured-playlists | **your real playlists**, picked up automatically (see below) |
+| 08-captured-playlists | 14 real recorded ad breaks, and **your own playlists**, picked up automatically (see below) |
 | 09-stream-end-and-memory | raids and mini player after a stream end, restarted streams, channel memory, memory use |
 | 10-unanswered-requests | requests that Twitch never answers, or answers slowly |
 
@@ -43,9 +43,9 @@ unchanged from the first version of this suite and pass on 68.19.3, 68.19.12 and
 
 ## Limits (read before trusting a green run)
 
-* **Playlists are synthetic.** They are built from the HLS tag formats and from what the script itself parses, not
-  recorded from Twitch. Real captures in `fixtures/captured/` close that gap; until then a pass means "behaves as
-  designed on playlists shaped like the ones the script expects".
+* **Most playlists are synthetic.** They are built from the HLS tag formats and from what the script itself parses.
+  Only file 08 uses ad breaks recorded from Twitch (November and December 2026), so it does not know about anything
+  Twitch changed later. Add newer captures to `fixtures/captured/`.
 * **Characterization, not proof.** Tests like "the break ends after three clean polls" pin down today's behaviour so a
   change cannot slip in unnoticed. They do not prove that behaviour is what Twitch needs.
 * **The fake Twitch is a guess** at the token / usher / backup-playlist exchange. If Twitch changes it, the tests will

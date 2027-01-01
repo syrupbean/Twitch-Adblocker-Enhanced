@@ -15,9 +15,6 @@ import { urlsOf } from '../lib/playlists.mjs';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'captured');
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.m3u8')).sort() : [];
 
-if (!files.length) {
-    test('captured playlists (none yet - add real ones to fixtures/captured/)', { skip: 'no captured fixtures present' }, () => {});
-}
 for (const f of files) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     if (f.startsWith('ad-')) {
@@ -43,3 +40,53 @@ for (const f of files) {
         test(f + ': unknown prefix (use ad-, clean- or ended-)', { skip: 'rename the file' }, () => {});
     }
 }
+
+// ---------- recorded ad breaks (fixtures/recorded, from ryanbr/TwitchAdSolutions) ------------------------------------
+// Each file is a whole ad break as Twitch sent it. It is played through the script poll by poll, at the recorded time.
+const recordedDir = path.join(dir, '..', 'recorded');
+const recordings = fs.readdirSync(recordedDir).filter(f => f.endsWith('.json')).sort();
+const segments = (text) => {
+    const lines = text.split(/\r?\n/), found = [];
+    let time = 0;
+    lines.forEach((line, i) => {
+        if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) time = Date.parse(line.slice(25));
+        if (!line.startsWith('#EXTINF')) return;
+        let j = i + 1;
+        while (lines[j] && lines[j][0] === '#') j++;
+        found.push({ live: line.includes(',live'), url: lines[j], time });
+    });
+    return found;
+};
+async function play(file, backups, prepare = () => {}) {
+    const recording = JSON.parse(fs.readFileSync(path.join(recordedDir, file), 'utf8'));
+    const w = createWorkerScope(); const { url } = registerStream(w); const net = installFakeNetwork(w, backups);
+    w.run('globalThis.__now = 0; { const real = Date.now; Date.now = () => globalThis.__now || real(); }');
+    prepare(w);
+    const result = { adPolls: 0, adsPlayed: 0, falseEndings: 0 };
+    for (const poll of recording.mediaPolls) {
+        const text = typeof poll === 'string' ? poll : (poll.raw || poll.text || poll.body || poll.m3u8);
+        const sent = segments(text);
+        if (!sent.length) continue;
+        if (sent.some(s => !s.live)) result.adPolls++;
+        w.run('globalThis.__now = ' + (sent[sent.length - 1].time + 3000));
+        const out = await w.get('processM3U8')(url, text, net.realFetch);
+        if (out === null) { result.falseEndings++; continue; }
+        const blanked = w.get('AdSegmentCache');
+        result.adsPlayed += segments(out).filter(s => !s.live && !blanked.has(s.url)).length;
+    }
+    return result;
+}
+test('recorded ad breaks: the recordings are there', () => assert.ok(recordings.length >= 14));
+for (const f of recordings) {
+    test(f + ': no ad plays, with working backups or without any', async () => {
+        for (const backups of [() => backupLive(), () => ({ status: 500 })]) {
+            const r = await play(f, backups);
+            assert.ok(r.adPolls > 0, 'the recording contains ads');
+            assert.deepEqual([r.adsPlayed, r.falseEndings], [0, 0], '[ad segments played, false stream endings]');
+        }
+    });
+}
+test('recorded ad breaks: this check does notice ads when detection is switched off', async () => {
+    const r = await play(recordings[0], () => backupLive(), (w) => w.set('AdSignifiers', []));
+    assert.ok(r.adsPlayed > 0);
+});
