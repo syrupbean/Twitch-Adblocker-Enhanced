@@ -1,6 +1,6 @@
 # Twitch Adblocker Enhanced
 
-**Version 68.25.2**
+**Version 68.25.3**
 
 *Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
@@ -234,7 +234,7 @@ Use at your own discretion.
 | Field | Details |
 |---|---|
 | Project | Twitch Adblocker Enhanced |
-| Version | 68.25.2 |
+| Version | 68.25.3 |
 | Script format | JavaScript userscript |
 | Namespace | `https://github.com/syrupbean/Twitch-Adblocker-Enhanced` |
 | License | GPL-3.0-only |
