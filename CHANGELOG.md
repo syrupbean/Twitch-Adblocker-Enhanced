@@ -2,6 +2,10 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.8 (January 1, 2027)
+
+- Far fewer requests to Twitch when nothing it offers works during an ad break.
+
 ## 68.25.7 (January 1, 2027)
 
 - Faster recovery when Twitch is slow to answer during an ad break, and more often in full quality instead of 360p.

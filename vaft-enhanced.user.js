@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.7
+// @version      68.25.8
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.7)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.7 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.8)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.8 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -160,6 +160,7 @@
         scope.LiveRecordingRequestTimeoutMs = 5000;
         scope.TwitchAnswerLimitMs = 4000;// how long a request to Twitch may stay unanswered before the script moves on (68.25.6, see withTimeLimit)
         scope.SecondBackupAfterMs = 1500;// a backup request unanswered for this long: a second backup is asked at the same time (68.25.7); 0 = off
+        scope.BackupRetryPausesMs = [0, 3000, 6000];// 68.25.8: pause after the 1st, 2nd and every later backup search in a row in which every backup failed
         scope.MaxUnansweredPerSearch = 2;// a backup search ends after this many unanswered requests
         scope.LiveRecordingMaxWaitMs = 2500;// how long a poll waits for the lookup that started with the break
         scope.LiveRecordingReadMs = 4000;// the recording's playlist (every segment since the stream started) is read at most this often
@@ -312,6 +313,8 @@
             ActiveBackupPlayerType: null,
             PinnedBackupPlayerType: null,
             LastCommittedBackupPlayerType: null,
+            FailedBackupSearches: 0,// 68.25.8: backup searches in a row in which every backup failed
+            FailedBackupSearchAt: 0,// 68.25.8: when the last of them ended
             FailedBackupPlayerTypes: new Map(),// Map<playerType, timestamp> — failures expire after 15s for retry
             LoggedBackupAdsByType: null,// lazy-init to Set on first "backup has ads" log
             CycleRescuedThisBreak: false,
@@ -3172,6 +3175,12 @@
                 // clean answer is used. Only then: a search where Twitch answers in time still asks one type after the other.
                 // Not for the backup that is already playing (changing it can interrupt the picture), not in the post-reload
                 // window (few requests), and never a 360p type while a full-quality one is still being asked.
+                // 68.25.8: every backup failed with an error in the last searches: wait a moment instead of asking them all again on
+                // every poll (54 requests every 2s). The ad is blanked meanwhile, as after a search that found nothing. The first
+                // retry is not delayed, and a player reload ends the pause.
+                const retryPauseMs = streamInfo.FailedBackupSearches > 0 ? BackupRetryPausesMs[Math.min(streamInfo.FailedBackupSearches, BackupRetryPausesMs.length) - 1] : 0;
+                const searchPaused = Date.now() - streamInfo.FailedBackupSearchAt < retryPauseMs && streamInfo.LastPlayerReload <= streamInfo.FailedBackupSearchAt;
+                let backupsAsked = 0;
                 const asking = new Set();
                 let searchOver = false;
                 let askingError = null;
@@ -3220,7 +3229,7 @@
                         clearTimeout(timer);
                     }
                 };
-                for (let playerTypeIndex = startIndex; !backupM3u8; playerTypeIndex++) {
+                for (let playerTypeIndex = startIndex; !backupM3u8 && !searchPaused; playerTypeIndex++) {
                     if (unanswered >= MaxUnansweredPerSearch) {
                         console.log('[AD DEBUG] Backup search stopped — Twitch is not answering');
                         break;
@@ -3474,6 +3483,7 @@
                     };
                     thisBackup.done = askBackup().catch((err) => { askingError = askingError || err; }).then(() => { asking.delete(thisBackup); });
                     asking.add(thisBackup);
+                    backupsAsked++;
                     await waitForBackups(playerTypeIndex);
                     if (askingError) {
                         searchOver = true;
@@ -3528,6 +3538,15 @@
                     } else {
                         backupPlayerType = FallbackPlayerType;
                         backupM3u8 = fallbackM3u8;
+                    }
+                }
+                if (backupM3u8) {
+                    streamInfo.FailedBackupSearches = 0;
+                } else if (backupsAsked > 0 && unanswered < MaxUnansweredPerSearch) {
+                    streamInfo.FailedBackupSearches++;
+                    streamInfo.FailedBackupSearchAt = Date.now();
+                    if (streamInfo.FailedBackupSearches === 2) {
+                        console.log('[AD DEBUG] Every backup failed twice in a row — pausing between tries');
                     }
                 }
                 // Stale-commit guard: multiple processM3U8 calls can be in flight concurrently for
@@ -3672,7 +3691,7 @@
                     }
                 } else if (backupM3u8 && !streamInfo.IsShowingAd) {
                     console.log('[AD DEBUG] Discarded stale backup commit (' + backupPlayerType + ', ' + (Date.now() - backupSearchStart) + 'ms) — break ended during search');
-                } else {
+                } else if (!searchPaused) {
                     console.log('[AD DEBUG] No ad-free backup stream found — ads may leak. Tried: ' + playerTypesToTry.slice(startIndex).join(', '));
                 }
             } finally {
@@ -3835,6 +3854,7 @@
                 streamInfo.RequestedAds?.clear?.();
                 streamInfo.SpoofedAdIds?.clear?.();// New break = fresh ad-spoof dedup set
                 streamInfo.FailedBackupPlayerTypes?.clear?.();
+                streamInfo.FailedBackupSearches = 0;
                 if (streamInfo.LoggedBackupAdsByType) streamInfo.LoggedBackupAdsByType.clear();
                 streamInfo.LoggedContamReorderThisBreak = false;
                 streamInfo.CleanPlaylistCount = 0;
