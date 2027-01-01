@@ -1,6 +1,6 @@
 # Twitch Adblocker Enhanced
 
-**Version 68.19.16**
+**Version 68.25.0**
 
 *Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
@@ -195,6 +195,7 @@ This project builds upon the work of several developers and community projects. 
 | [Purple AdBlock](https://github.com/arthurbolsoni/Purple-adblock) | Backup-player probing concepts and related research. |
 | TTV-AB | Referenced backup-player handling, codec handling, playlist parsing, and playback recovery concepts. |
 | GosuDRM | Referenced playback recovery and codec-related concepts. |
+| [xBandaku](https://github.com/xBandaku/TwitchAdSolutions) | Idea for falling back to signed-in backup streams. |
 | syrupbean | Enhanced Offline modifications, reliability improvements, and integration work for this version. |
 
 Additional thanks to the developers and community members who research, test, report issues, and contribute to the wider Twitch ad-blocking ecosystem.
@@ -230,7 +231,7 @@ Use at your own discretion.
 | Field | Details |
 |---|---|
 | Project | Twitch Adblocker Enhanced |
-| Version | 68.19.16 |
+| Version | 68.25.0 |
 | Script format | JavaScript userscript |
 | Namespace | `https://github.com/Helli24/TwitchAdSolutions` |
 | Primary platform | Twitch |
