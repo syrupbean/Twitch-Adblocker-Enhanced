@@ -193,16 +193,16 @@ The script includes preferred-quality restoration logic. Check Twitch's own qual
 
 This project builds upon the work of several developers and community projects. Their contributions, research, and implementation ideas helped make this version possible.
 
-| Contributor / Project | Acknowledgement |
-|---|---|
-| [Helli24 — TwitchAdSolutions](https://github.com/Helli24/TwitchAdSolutions) | Original vaft foundation and upstream development. |
-| [cleanlock — VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch#credits) | Original project credits and related contributions. |
-| [ryanbr](https://github.com/ryanbr) | Referenced implementations and fixes incorporated into parts of the project. |
-| [Purple AdBlock](https://github.com/arthurbolsoni/Purple-adblock) | Backup-player probing concepts and related research. |
-| TTV-AB | Referenced backup-player handling, codec handling, playlist parsing, and playback recovery concepts. |
-| GosuDRM | Referenced playback recovery and codec-related concepts. |
-| [xBandaku](https://github.com/xBandaku/TwitchAdSolutions) | Idea for falling back to signed-in backup streams. |
-| syrupbean | Enhanced Offline modifications, reliability improvements, and integration work for this version. |
+| Contributor | Project | Acknowledgement |
+|---|---|---|
+| [pixeltris](https://github.com/pixeltris) | [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) | Original TwitchAdSolutions project, now archived. |
+| [Helli24](https://github.com/Helli24) | [TwitchAdSolutions](https://github.com/Helli24/TwitchAdSolutions) | Original vaft foundation and upstream development. |
+| [cleanlock](https://github.com/cleanlock) | [VideoAdBlockForTwitch](https://github.com/cleanlock/VideoAdBlockForTwitch) | Original project credits and related contributions. |
+| [ryanbr](https://github.com/ryanbr) | [TwitchAdSolutions](https://github.com/ryanbr/TwitchAdSolutions) | Referenced implementations and fixes incorporated into parts of the project. |
+| [arthurbolsoni](https://github.com/arthurbolsoni) | [Purple AdBlock](https://github.com/arthurbolsoni/Purple-adblock) | Backup-player probing concepts and related research. |
+| [GosuDRM](https://github.com/GosuDRM) | [TTV-AB](https://github.com/GosuDRM/TTV-AB) | Referenced backup-player handling, codec handling, playlist parsing, and playback recovery concepts. |
+| [xBandaku](https://github.com/xBandaku) | [TwitchAdSolutions](https://github.com/xBandaku/TwitchAdSolutions) | Idea for falling back to signed-in backup streams. |
+| [syrupbean](https://github.com/syrupbean) | [Twitch Adblocker Enhanced](https://github.com/syrupbean/Twitch-Adblocker-Enhanced) | Enhanced Offline modifications, reliability improvements, and integration work for this version. |
 
 Additional thanks to the developers and community members who research, test, report issues, and contribute to the wider Twitch ad-blocking ecosystem.
 
