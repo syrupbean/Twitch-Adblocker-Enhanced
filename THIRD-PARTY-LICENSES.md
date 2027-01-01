@@ -70,3 +70,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Ideas and research
+
+### Purple AdBlock (arthurbolsoni)
+
+<https://github.com/arthurbolsoni/Purple-adblock>
+
+Copyright 2021-present Arthur Bolsoni. Licensed under the Apache License 2.0.
+
+Some of this project's ideas come from Purple AdBlock. Its code is not knowingly included here. It is listed to credit that work.

@@ -28,7 +28,7 @@ I started this version in early 2026, building on the open-source projects credi
 
 I have spent more than 300 hours testing the script across its versions, and I plan to update it regularly so that it stays reliable. No ad blocker can guarantee uninterrupted results on Twitch, so if you run into a problem, please [open an issue](https://github.com/syrupbean/Twitch-Adblocker-Enhanced/issues).
 
-For a full list of changes, see the [changelog](CHANGELOG.md).
+For a full list of changes, see the [changelog](CHANGELOG.md). For how the script is tested, see [Research](RESEARCH.md).
 
 ---
 
