@@ -1,6 +1,6 @@
 # Twitch Adblocker Enhanced
 
-**Version 68.25.1**
+**Version 68.25.2**
 
 *Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
@@ -49,32 +49,21 @@ Choose one of the following:
 
 Install the extension for your browser.
 
-### Step 2 — Open the userscript
+### Step 2 — Remove other Twitch ad blockers
 
-Download the following script from this repository:
-
-[`vaft-enhanced.user.js`](vaft-enhanced.user.js)
+Turn off or remove any other Twitch ad-blocking script or extension first, including older copies of this one, TwitchAdSolutions, TTV-AB, and Purple AdBlock. Running two at once can break playback. General ad blockers such as uBlock Origin Lite can stay on.
 
 ### Step 3 — Install the script
 
-There are two ways to install it:
+**[Install Twitch Adblocker Enhanced](https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js)**
 
-**Option A — Open the script**
+Your userscript manager should open and ask you to confirm. Select **Install**.
 
-1. Open the downloaded `.user.js` file in your browser.
-2. Your userscript manager should recognize it.
-3. Select **Install** or **Confirm installation**.
-4. Verify that the script appears in your userscript manager.
+If it doesn't open:
 
-**Option B — Create a script manually**
-
-1. Open Tampermonkey or Violentmonkey.
-2. Select **Create a new script**.
-3. Remove the default template.
-4. Open the downloaded `.user.js` file in a text editor.
-5. Copy its entire contents.
-6. Paste the contents into the new userscript.
-7. Save the script.
+1. Open [`vaft-enhanced.user.js`](vaft-enhanced.user.js) and copy its entire contents.
+2. In your userscript manager, select **Create a new script** and remove the default template.
+3. Paste the contents and save.
 
 ### Step 4 — Verify installation
 
@@ -91,7 +80,7 @@ The script runs at `document-start`, so it should be allowed to execute as early
 
 ### Automatic updates
 
-From version 68.25.1, Tampermonkey and Violentmonkey can update the script from this repository. This only works while the repository is public. To check right away, use the "check for updates" option in your userscript manager.
+From version 68.25.1, Tampermonkey and Violentmonkey can update the script from this repository. To check right away, use the "check for updates" option in your userscript manager.
 
 ### Manual updates
 
@@ -152,12 +141,12 @@ Refresh Twitch after changing a setting.
 | `twitchAdSolutions_offlineAutoRefresh` | `false` | Automatic refresh after an offline event. |
 | `twitchAdSolutions_streamEndReload` | `true` | Player reload recovery when a stream ends. |
 | `twitchAdSolutions_streamEndPageReload` | `true` | Page reload recovery when Twitch fails to show its offline screen. |
-| `twitchAdSolutions_updateCheck` | `true` | Daily check for a newer version of Helli24's original script (see the note below). |
+| `twitchAdSolutions_updateCheck` | `false` | Daily check for a newer version of Helli24's original script (see the note below). |
 | `twitchAdSolutions_errorRecovery` | `true` | Player error recovery. |
 | `twitchAdSolutions_hideAdOverlay` | `false` | Hides the script's ad-status overlay. |
 | `twitchAdSolutions_disablePostBreakWedge` | `false` | Turns off post-ad video-wedge recovery. |
 
-**Update check:** The "Update available" console message refers to Helli24's original script, not this version. Installing that update would give you the original without the Enhanced Offline changes. Set `twitchAdSolutions_updateCheck` to `false` to hide the message.
+**Update check:** This looks for new versions of Helli24's original script, not this one. It is off by default, because installing that version would replace this one.
 
 **Important:** These options are optional. The script uses its built-in defaults when no override is configured. Changing settings may affect playback recovery behavior.
 
@@ -210,15 +199,15 @@ Additional thanks to the developers and community members who research, test, re
 
 ## Copyright and Licensing
 
-**Copyright © 2026 syrupbean — Enhanced Offline Modifications.**
+**Copyright © 2026-2027 syrupbean**, for the original modifications and enhancements in this project.
 
-This project is a derivative/community build based on existing third-party work.
+This project is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). You can use, change, and share it, as long as shared versions stay under the same license, include the source code, keep the notices, and say what was changed.
 
-Copyright and ownership of the original code, libraries, concepts, and third-party contributions remain with their respective authors and rights holders.
+If you share this project or a version based on it, keep this credit:
 
-The copyright notice above applies only to the original modifications and enhancements made for this Enhanced Offline version. It does not claim ownership of the upstream TwitchAdSolutions project or any third-party components.
+> Based on [Twitch Adblocker Enhanced](https://github.com/syrupbean/Twitch-Adblocker-Enhanced) by syrupbean
 
-The Enhanced Offline modifications are available under the MIT License. The upstream TwitchAdSolutions project is also under the MIT License, Copyright (c) 2020-present TwitchAdSolutions Contributors. Both notices are in [LICENSE](LICENSE), and attribution details are in [NOTICE.md](NOTICE.md). Keep all copyright and attribution notices when redistributing.
+The upstream code belongs to its authors. Their notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), and attribution details are in [NOTICE.md](NOTICE.md).
 
 ---
 
@@ -237,9 +226,10 @@ Use at your own discretion.
 | Field | Details |
 |---|---|
 | Project | Twitch Adblocker Enhanced |
-| Version | 68.25.1 |
+| Version | 68.25.2 |
 | Script format | JavaScript userscript |
-| Namespace | `https://github.com/Helli24/TwitchAdSolutions` |
+| Namespace | `https://github.com/syrupbean/Twitch-Adblocker-Enhanced` |
+| License | GPL-3.0-only |
 | Primary platform | Twitch |
 | Recommended managers | Tampermonkey / Violentmonkey |
 | Enhanced Offline attribution | syrupbean |

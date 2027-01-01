@@ -1,7 +1,8 @@
 # Updating this script with Claude
 
 `vaft-enhanced.user.js` is a Twitch ad-blocking userscript that the owner installs in Tampermonkey. It is based on
-Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and next steps in plain language.
+Helli24's TwitchAdSolutions. Explain changes and next steps in plain
+language.
 
 ## Rules
 
@@ -18,7 +19,9 @@ Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and n
 - The script uses Windows line endings (CRLF). Keep them, or the diff shows every line as changed.
 - Functions listed as `${name.toString()}` in the worker template run inside a web worker. They can only use what the
   worker has, and any new helper they call must be added to that list.
-- Keep all copyright and credit notices in `LICENSE`, `NOTICE.md`, `README.md` and the script header.
+- The project is GPL-3.0-only, because part of it comes from cleanlock's GPL-3.0 project. Keep that license, and do not edit the
+  text in `LICENSE`. Only bring in code whose license allows it, and add its notice to `THIRD-PARTY-LICENSES.md`.
+- Keep all copyright and credit notices in `NOTICE.md`, `THIRD-PARTY-LICENSES.md`, `README.md` and the script header.
 
 ## Making an update
 
@@ -27,7 +30,7 @@ Helli24's TwitchAdSolutions. The owner is not a developer: explain changes and n
 2. Make the change. For a bug, add a test that fails first.
 3. Raise the version number in every place it appears:
    - script: `@version`, the comment beside `ourTwitchAdSolutionsVersion`, and the "loading" console message
-   - `README.md` (two places), `NOTICE.md` (two places) and the last line of `LICENSE`
+   - `README.md` (the top line and the Project Information table) and `NOTICE.md` (two places)
    - Not in `@name`: the title stays `Twitch Adblocker Enhanced`, with no version number. Tampermonkey can treat a new
      name as a separate script.
    - Leave version numbers in the script's other comments alone. They record when something was changed.
