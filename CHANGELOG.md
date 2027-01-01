@@ -2,6 +2,17 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.5 (January 1, 2027)
+
+Bugs found by testing the whole script with raids, restarts, damaged data and long sessions:
+
+- Fixed the page sometimes reloading on the new channel after a raid or after clicking to another channel.
+- Fixed the page reloading while you browse Twitch with the mini player, when the stream in the mini player ends.
+- Fixed a stream ending being missed when the channel name or stream title contains the word "offline".
+- When a streamer quickly restarts, you now get the new stream instead of the finished one.
+- What the script learns about each channel is now kept after a player reload or a channel change, and adapts faster when Twitch changes something.
+- Lower memory use when you visit many channels without closing the tab.
+
 ## 68.25.4 (January 1, 2027)
 
 - Fixed the script sometimes trying to block an ad on a stream that had just ended, instead of letting Twitch show the offline page.
