@@ -1,7 +1,7 @@
 # Copyright and Third-Party Notices
 
-**TwitchAdSolutions (vaft) — Enhanced Offline**  
-**Version:** 68.19.13  
+**Twitch Adblocker Enhanced**  
+**Version:** 68.19.16  
 **Copyright © 2026 syrupbean**
 
 ## Copyright Notice
@@ -42,7 +42,7 @@ Where third-party licensing terms differ from the license applicable to original
 
 ## Disclaimer
 
-TwitchAdSolutions (vaft) — Enhanced Offline is an independently maintained, unofficial community modification.
+Twitch Adblocker Enhanced is an independently maintained, unofficial community modification.
 
 This project is not affiliated with, endorsed by, sponsored by, or officially supported by Twitch Interactive, Amazon, or their respective subsidiaries and affiliates.
 
@@ -56,7 +56,7 @@ In no event shall the authors, copyright holders, or contributors be liable for 
 
 ---
 
-**Project:** TwitchAdSolutions (vaft) — Enhanced Offline  
-**Version:** 68.19.13  
+**Project:** Twitch Adblocker Enhanced  
+**Version:** 68.19.16  
 **Original modifications:** syrupbean  
 **License:** MIT, subject to applicable third-party licensing terms.
