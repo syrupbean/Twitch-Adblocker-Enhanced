@@ -6,6 +6,22 @@ This page covers why Twitch Adblocker Enhanced exists, how it is tested, and wha
 
 Why do so many Twitch ad blockers work for a while and then stop, and what would make one dependable over time?
 
+## The research behind it
+
+**1. Trying what already existed.** The project began with about a year of using different Twitch ad blockers and noting where each one fell short: ads getting through, black screens, freezes, and lost video quality.
+
+**2. Studying the open-source projects.** The work of pixeltris, cleanlock, Helli24, ryanbr, GosuDRM, and arthurbolsoni was reviewed to understand what each one does well, which problems they share, and how they responded when Twitch changed.
+
+**3. Learning how ad breaks behave.** Recordings of real ad breaks were examined from start to finish, including breaks at the start of a stream and in the middle of one. This showed that the moments just before and after an ad cause as many problems as the ad itself.
+
+**4. Learning how streams end.** A finished stream, a short connection problem, and a streamer reconnecting can look almost the same at first. Telling them apart was needed to stop the last few seconds from replaying, without cutting off a stream that is still live.
+
+**5. Finding what slows the browser down.** The script was measured while no ads were playing, because that is most of the time people spend watching. This showed where it was doing unnecessary work, which was then removed.
+
+**6. Testing ideas before using them.** Changes are tried against simulated and recorded ad breaks first. Some ideas that looked like improvements turned out to make things worse. One would have treated every normal stream as an endless ad break, so it was dropped before it reached anyone.
+
+**7. Following user reports.** Problems reported across the Twitch ad-blocking community help show whether something affects one person or everyone, and which problems matter most.
+
 ## What we found
 
 - **Change is the main challenge.** Twitch updates often, and something that works one week may not work the next.
