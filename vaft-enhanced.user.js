@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.11
+// @version      7.0
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -55,8 +55,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.11)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.11 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (7.0)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v7.0 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;

@@ -2,6 +2,13 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 7.0 (January 1, 2027)
+
+This is the 7th version of the script, and from now on it has its own version numbers. Before, it followed the numbers of the script it is based on.
+
+- **If you have a version that starts with 68, install this one once by hand.** Your userscript manager thinks 7.0 is older, so it does not update by itself. After that, updates work by themselves again.
+- Nothing else has changed since 68.25.11.
+
 ## 68.25.11 (January 1, 2027)
 
 Bugs found by reading through the whole script:
