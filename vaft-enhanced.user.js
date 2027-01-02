@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.10
+// @version      68.25.11
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -50,12 +50,13 @@
         const _clipPath = document.location.pathname || '';
         if (_clipHost === 'clips.twitch.tv' || /^\/[^/]+\/clip\/[^/]+/.test(_clipPath)) {
             console.log('[AD DEBUG] vaft skipped — clip editor page (' + _clipHost + _clipPath + ').');
+            startAfterClipPage();
             return;
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.10)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.10 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.11)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.11 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -3935,6 +3936,8 @@
                 streamInfo.LoggedFastAutoplayThisBreak = false;
                 streamInfo.LoggedFastAutoplayReprobeThisBreak = false;
                 streamInfo.LoggedLowQualityFirstThisBreak = false;
+                streamInfo.LoggedChannelMemoryThisBreak = false;
+                streamInfo.LoggedChannelCalmThisBreak = false;
                 streamInfo.BackupSequenceOffset = null;
                 if (streamInfo.ActiveLiveRecording) {
                     // Fork (68.24.0): the player is behind live on the recording; only a new player gets it back to live
@@ -6045,13 +6048,13 @@
                         if (currentPersistenceLS !== null) {
                             localStorage.setItem(lsKeyPersistence, currentPersistenceLS);
                         }
-                        const videos = document.getElementsByTagName('video');
+                        const video = getPlayerVideoElement();// 68.25.11: was the first <video> on the page, which can be a hidden Twitch ad
                         // Respect user's mute intent: only force-unmute if LS didn't say mute.
                         // Twitch writes video-muted as '{"default":true}' when user muted via UI;
                         // Chrome autoplay policy can mute even if user didn't (no LS signal).
                         const userIntendedMute = currentMutedLS && currentMutedLS.includes('"default":true');
-                        if (videos.length > 0 && videos[0].muted && !userIntendedMute) {
-                            videos[0].muted = false;
+                        if (video && video.muted && !userIntendedMute) {
+                            video.muted = false;
                             // Fork (68.23.3, diagnostic): this unmute was silent; a user's mute came back after the
                             // end-of-break hard reload (field log 20.12.) and the log could not say who unmuted
                             console.log('[AD DEBUG] Post-reload unmute (3s check) — video-muted in localStorage: ' + (currentMutedLS || 'not set') + ', user mute: ' + (playerBufferState.userMuteIntent ? 'yes' : 'no'));
@@ -6061,8 +6064,8 @@
                         if (liveEdgeTimer) {
                             clearInterval(liveEdgeTimer);
                         }
-                        if (videos.length > 0 && !liveEdgeDone) {
-                            correctPostReloadDrift(videos[0], hardReload, reloadedAt, true);
+                        if (video && !liveEdgeDone) {
+                            correctPostReloadDrift(video, hardReload, reloadedAt, true);
                         }
                     } catch {}
                 }, 3000);
@@ -6118,7 +6121,12 @@
         doTwitchPlayerTask(false, true);
     };
     function postTwitchWorkerMessage(key, value) {
-        twitchWorkers.forEach((worker) => {
+        const workers = new Set(twitchWorkers);
+        // 68.25.11: Twitch often creates two players per page and twitchWorkers only holds the newest one's worker. When the
+        // other one is playing, it never heard about reloads, new login headers or the channel memory.
+        const playing = playerForMonitoringBuffering?.player?.core?.worker;
+        if (playing && hookedTwitchWorkers.has(playing)) workers.add(playing);
+        workers.forEach((worker) => {
             worker.postMessage({key: key, value: value});
         });
     }
@@ -6342,7 +6350,7 @@
             const realSetItem = localStorage.setItem;
             localStorage.setItem = maskAsNative(function(key, value) {
                 if (cachedValues.has(key)) {
-                    cachedValues.set(key, value);
+                    cachedValues.set(key, String(value));// 68.25.11: text, as the browser stores it
                 }
                 realSetItem.apply(this, arguments);
             }, 'setItem');
@@ -6357,6 +6365,20 @@
                 // These hooks are useful to preserve player state on player reload
                 // Firefox doesn't allow hooking of localStorage functions but chrome does
                 localStorageHookFailed = true;
+            } else {
+                // 68.25.11: a setting that Twitch removed kept coming back with its old value until the page was reloaded
+                const realRemoveItem = localStorage.removeItem;
+                localStorage.removeItem = maskAsNative(function(key) {
+                    if (cachedValues.has(key)) {
+                        cachedValues.set(key, null);
+                    }
+                    realRemoveItem.apply(this, arguments);
+                }, 'removeItem');
+                const realClear = localStorage.clear;
+                localStorage.clear = maskAsNative(function() {
+                    for (const key of keysToCache) cachedValues.set(key, null);
+                    realClear.apply(this, arguments);
+                }, 'clear');
             }
         } catch (err) {
             console.log('localStorageHooks failed ' + err)
@@ -6369,6 +6391,16 @@
     // No 360p/autoplay promotion — Source-tier learning only.
     const CHANNEL_MEMORY_KEY = 'twitchAdSolutions_channelMemory';
     const SOURCE_TIER = new Set(['site', 'popout', 'mobile_web', 'embed', 'site-PS4', 'site-android']);
+    // 68.25.11: the script does not run on a page opened as a clip. Twitch goes from there to a channel without loading a new
+    // page, so the stream played with all its ads until the viewer refreshed. Load the channel page once instead.
+    function startAfterClipPage() {
+        const timer = setInterval(() => {
+            if (getChannelNameFromPath() && /^\/[^\/]+\/?$/.test(location.pathname)) {
+                clearInterval(timer);
+                location.reload();
+            }
+        }, 500);
+    }
     function getChannelNameFromPath() {
         try {
             const m = (location.pathname || '').match(/^\/([a-zA-Z0-9_]{3,25})(?:\/|$)/);
