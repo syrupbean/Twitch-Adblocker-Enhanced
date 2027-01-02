@@ -28,7 +28,8 @@ language.
 1. Run the tests before changing anything: `node vaft-tests/run-tests.mjs` (needs Node 18+, no install step).
    There should be 0 failures. GitHub also runs them on every pull request.
 2. Make the change. For a bug, add a test that fails first.
-3. Raise the version number in every place it appears:
+3. Raise the version number in every place it appears. Since 7.0 the script has the owner's own numbers (7.1 for a fix or small
+   addition, 8.0 for a big version); 68.x is older. Never go lower again: Tampermonkey would stop updating.
    - script: `@version`, the comment beside `ourTwitchAdSolutionsVersion`, and the "loading" console message
    - `README.md` (the top line and the Project Information table) and `NOTICE.md` (two places)
    - Not in `@name`: the title stays `Twitch Adblocker Enhanced`, with no version number. Tampermonkey can treat a new

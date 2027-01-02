@@ -1,6 +1,6 @@
 # Twitch Adblocker Enhanced
 
-**Version 68.25.11**
+**Version 7.0**
 
 *Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
 
@@ -111,9 +111,13 @@ The script runs at `document-start`, so it should be allowed to execute as early
 
 ## Updating
 
+### Coming from a version 68
+
+Version 7.0 is newer than every version that starts with 68. The numbering was changed, so your userscript manager thinks 7.0 is older and does not update by itself. **[Install it once by hand](https://raw.githubusercontent.com/syrupbean/Twitch-Adblocker-Enhanced/main/vaft-enhanced.user.js)** and confirm, even if it warns about a lower version. After that, updates work by themselves again.
+
 ### Automatic updates
 
-From version 68.25.1, Tampermonkey and Violentmonkey can update the script from this repository. To check right away, use the "check for updates" option in your userscript manager.
+From version 7.0, Tampermonkey and Violentmonkey can update the script from this repository. To check right away, use the "check for updates" option in your userscript manager.
 
 ### Manual updates
 
@@ -259,7 +263,7 @@ Use at your own discretion.
 | Field | Details |
 |---|---|
 | Project | Twitch Adblocker Enhanced |
-| Version | 68.25.11 |
+| Version | 7.0 |
 | Script format | JavaScript userscript |
 | Namespace | `https://github.com/syrupbean/Twitch-Adblocker-Enhanced` |
 | License | GPL-3.0-only |
