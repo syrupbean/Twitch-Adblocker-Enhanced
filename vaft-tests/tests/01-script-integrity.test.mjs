@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import vm from 'node:vm';
 import { readScript, extractFunction, workerFunctionNames, createWorkerScope } from '../lib/load-script.mjs';
 import { stripNoise } from '../lib/js-scan.mjs';
@@ -84,4 +85,10 @@ test('declareOptions defines the options the tests and the worker rely on', () =
     const need = ['AdSignifiers', 'KnownNonAdSignifiers', 'AdSegmentURLPatterns', 'BackupPlayerTypes', 'AdSegmentCache', 'StreamInfos',
         'StreamInfosByUrl', 'RecoverySegmentsMaxAgeMs', 'ChannelMemoryByName'];
     for (const n of need) assert.notEqual(w.get(n), undefined, n + ' should be defined');
+});
+
+test('the changelog has an entry for this version, at the top (it is published after the merge)', { skip: !!process.env.VAFT_SCRIPT }, () => {
+    const version = /^\/\/ @version\s+(\S+)/m.exec(readScript())[1];
+    const changelog = fs.readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
+    assert.equal(/^## (\S+) /m.exec(changelog)?.[1], version);
 });
