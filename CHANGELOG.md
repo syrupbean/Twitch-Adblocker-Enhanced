@@ -2,6 +2,15 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.11 (January 1, 2027)
+
+Bugs found by reading through the whole script:
+
+- Fixed ads playing when you open a clip link and then go to the streamer's channel. The channel page now reloads once.
+- Fixed the script sometimes talking to the wrong player when Twitch has two on the page.
+- Fixed a player setting that Twitch had removed coming back until the page was refreshed.
+- After a player reload, the stream is unmuted instead of a hidden ad next to it.
+
 ## 68.25.10 (January 1, 2027)
 
 Went through the whole script for anything that was started and never finished:

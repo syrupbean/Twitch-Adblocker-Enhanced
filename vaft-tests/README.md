@@ -38,6 +38,7 @@ Nothing is copied out of the script, so the tests cannot drift from the code.
 | 12-retry-pause | pausing between tries when every backup fails |
 | 13-cancel-requests | requests the script gives up on are cancelled |
 | 14-nothing-left-open | the rest of the script: requests that never end, old playlists kept in memory |
+| 15-code-review | two players on a page, saved settings, unmuting after a reload, clip pages |
 
 ## Versions
 
