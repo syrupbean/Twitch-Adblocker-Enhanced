@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.9
+// @version      68.25.10
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.9)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.9 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.10)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.10 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -158,6 +158,7 @@
         scope.LiveRecordingKeepMs = 600000;// a recording found is looked up again after this
         scope.LiveRecordingRetryMs = 60000;// after a lookup without a usable recording
         scope.LiveRecordingRequestTimeoutMs = 5000;
+        scope.AdDownloadLimitMs = 15000;// 68.25.10: a background download started during a preroll is cancelled after this long
         scope.TwitchAnswerLimitMs = 4000;// how long a request to Twitch may stay unanswered before the script moves on (68.25.6, see withTimeLimit)
         scope.SecondBackupAfterMs = 1500;// a backup request unanswered for this long: a second backup is asked at the same time (68.25.7); 0 = off
         scope.BackupRetryPausesMs = [0, 3000, 6000];// 68.25.8: pause after the 1st, 2nd and every later backup search in a row in which every backup failed
@@ -1778,8 +1779,10 @@
                 dur = parseFloat(line.substring(8)) || 0;
             } else if (line && !line.startsWith('#')) {
                 if (!isNaN(pdt)) {
-                    ServedSegmentPdts.delete(line);
-                    ServedSegmentPdts.set(line, { pdt: pdt, dur: dur, gen: ServedPlaylistGeneration });
+                    // 68.25.10: a real copy. A piece cut out of a text keeps the whole text in memory (V8), here up to 400 playlists.
+                    const address = (' ' + line).slice(1);
+                    ServedSegmentPdts.delete(address);
+                    ServedSegmentPdts.set(address, { pdt: pdt, dur: dur, gen: ServedPlaylistGeneration });
                 }
                 pdt = NaN;
                 dur = 0;
@@ -2035,10 +2038,16 @@
                     const folders = variant.source && variant.id !== 'chunked' ? [variant.id, 'chunked'] : [variant.id];
                     for (const folder of folders) {
                         const candidate = base + '/' + folder + '/index-dvr.m3u8';
-                        const response = await withTimeout(realFetch(candidate).catch(() => null), 4000);
-                        if (!response || response.status !== 200) continue;
-                        const text = await response.text().catch(() => '');
-                        if (text.includes('#EXTINF')) return [variant.id, candidate];
+                        // 68.25.10: cancelled when given up, and the body has a limit too (the replay waits for this)
+                        const request = createCancellableFetch(realFetch);
+                        try {
+                            const response = await withTimeLimit(request.fetch(candidate));
+                            if (response.status !== 200) continue;
+                            const text = await withTimeLimit(response.text());
+                            if (text.includes('#EXTINF')) return [variant.id, candidate];
+                        } catch {} finally {
+                            request.cancel();
+                        }
                     }
                     return null;
                 }));
@@ -2173,6 +2182,7 @@
         };
         lookup.promise = (async () => {
             let reason = '';
+            let masterTimer = 0;
             try {
                 // Fork (68.24.2): always signed out, whatever kind of token the backups use. Field log 23.12. (v140): the lookup found
                 // the recording in every signed-out try and in none of five signed-in ones. TTV-AB asks without a login too.
@@ -2205,9 +2215,11 @@
                 for (const name of Object.keys(params)) {
                     usherUrl.searchParams.set(name, params[name]);
                 }
-                const masterResponse = await request(realFetch(applyBackupPlaySession(usherUrl, signedOut).href), 'the recording playlist');
+                const masterRequest = createCancellableFetch(realFetch);
+                masterTimer = setTimeout(masterRequest.cancel, LiveRecordingRequestTimeoutMs);// 68.25.10: covers the body, and cancels
+                const masterResponse = await request(masterRequest.fetch(applyBackupPlaySession(usherUrl, signedOut).href), 'the recording playlist');
                 // Some accounts get replays with stitched ads (/v1/vod/); the plain files are used, as for any replay (68.23.0)
-                const lines = (await swapReplayAdPlaylists(String(video.id), await masterResponse.text(), realFetch)).split(/\r?\n/);
+                const lines = (await swapReplayAdPlaylists(String(video.id), await masterResponse.text().finally(() => clearTimeout(masterTimer)), realFetch)).split(/\r?\n/);
                 const usable = [];
                 for (let i = 0; i < lines.length - 1; i++) {
                     if (lines[i].startsWith('#EXT-X-STREAM-INF') && !lines[i + 1].includes('/v1/vod/') && videoCodecFamily(parseAttributes(lines[i])['CODECS']) === 'avc') {
@@ -2235,15 +2247,19 @@
             return { text: last.text, reason: '' };
         }
         let status = 0;
+        const request = createCancellableFetch(realFetch);
+        const requestTimer = setTimeout(request.cancel, LiveRecordingRequestTimeoutMs);// 68.25.10: covers the body, and cancels
         try {
-            const response = await Promise.race([realFetch(playlistUrl), new Promise((resolve) => setTimeout(() => resolve(null), LiveRecordingRequestTimeoutMs))]);
-            status = response ? response.status : 0;
+            const response = await request.fetch(playlistUrl);
+            status = response.status;
             if (status === 200) {
                 const text = await response.text();
                 streamInfo.LiveRecordingRead = { url: playlistUrl, text: text, at: Date.now() };
                 return { text: text, reason: '' };
             }
-        } catch {}
+        } catch {} finally {
+            clearTimeout(requestTimer);
+        }
         const refused = status === 403 || status === 404 || status === 410;
         if (last && !refused && Date.now() - last.at < LiveRecordingStaleMs) {
             return { text: last.text, reason: '' };
@@ -2460,6 +2476,7 @@
         state.busy = true;
         state.lastPollAt = Date.now();
         const type = 'autoplay';
+        const request = createCancellableFetch(realFetch);// 68.25.10
         try {
             let encodings = streamInfo.BackupEncodingsM3U8Cache[type];
             if (!encodings) {
@@ -2479,24 +2496,24 @@
                 usherUrl.searchParams.set('sig', spat.signature);
                 usherUrl.searchParams.set('token', spat.value);
                 applyBackupPlaySession(usherUrl, warmSignedOut);
-                const usherResponse = await withTimeLimit(realFetch(usherUrl.href));
+                const usherResponse = await withTimeLimit(request.fetch(usherUrl.href));
                 if (usherResponse.status !== 200) {
                     console.log('[AD DEBUG] Warm backup: usher HTTP ' + usherResponse.status);
                     return;
                 }
-                encodings = streamInfo.BackupEncodingsM3U8Cache[type] = await usherResponse.text();
+                encodings = streamInfo.BackupEncodingsM3U8Cache[type] = await withTimeLimit(usherResponse.text());
                 streamInfo.BackupSessionStartedAt[type] = Date.now();
                 delete streamInfo.BackupSessionAdSince[type];
                 state.clean = null;
                 console.log('[AD DEBUG] Warm backup: started a 360p (autoplay) session in the background, polled every ' + Math.round(WarmBackupPollMs / 1000) + 's so its own preroll is over before the next ad break');
             }
-            const mediaResponse = await withTimeLimit(realFetch(getStreamUrlForResolution(encodings, resolution)));
+            const mediaResponse = await withTimeLimit(request.fetch(getStreamUrlForResolution(encodings, resolution)));
             if (mediaResponse.status !== 200) {
                 console.log('[AD DEBUG] Warm backup: playlist HTTP ' + mediaResponse.status + ' — the session ended, a new one starts on the next poll');
                 streamInfo.BackupEncodingsM3U8Cache[type] = null;
                 return;
             }
-            const clean = !hasAdTags(await mediaResponse.text());
+            const clean = !hasAdTags(await withTimeLimit(mediaResponse.text()));
             if (clean) {
                 delete streamInfo.BackupSessionAdSince[type];
             } else if (!streamInfo.BackupSessionAdSince[type]) {
@@ -2509,6 +2526,7 @@
         } catch (err) {
             console.log('[AD DEBUG] Warm backup failed: ' + err.message);
         } finally {
+            request.cancel();
             state.busy = false;
         }
     }
@@ -2818,7 +2836,10 @@
                         if (!line.includes(',live') && !streamInfo.RequestedAds.has(lines[i + 1])) {
                             // Only request one .ts file per .m3u8 request to avoid making too many requests
                             streamInfo.RequestedAds.add(lines[i + 1]);
-                            fetch(lines[i + 1]).then((response) => response.blob()).catch(() => {});
+                            // 68.25.10: cancelled when it does not end
+                            const download = createCancellableFetch(fetch);
+                            const downloadTimer = setTimeout(download.cancel, AdDownloadLimitMs);
+                            download.fetch(lines[i + 1]).then((response) => response.blob()).catch(() => {}).finally(() => clearTimeout(downloadTimer));
                             break;
                         }
                     }
@@ -6117,8 +6138,8 @@
                 ...fetchRequest.options,
                 signal: controller.signal
             });
-            clearTimeout(timeoutId);
             const responseBody = await response.text();
+            clearTimeout(timeoutId);// 68.25.10: after the body, which had no time limit before
             const responseObject = {
                 id: fetchRequest.id,
                 status: response.status,
