@@ -2,6 +2,10 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.9 (January 1, 2027)
+
+- Requests to Twitch that the script gives up on are now cancelled instead of staying open in the background.
+
 ## 68.25.8 (January 1, 2027)
 
 - Far fewer requests to Twitch when nothing it offers works during an ad break.

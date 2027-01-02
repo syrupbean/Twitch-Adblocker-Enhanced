@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch Adblocker Enhanced
 // @namespace    https://github.com/syrupbean/Twitch-Adblocker-Enhanced
-// @version      68.25.8
+// @version      68.25.9
 // @description  Blocks ads on Twitch live streams and replays, restores your quality afterwards, and handles streams ending cleanly. Based on Helli24's TwitchAdSolutions (vaft).
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits + offline reliability enhancements
 // @license      GPL-3.0-only
@@ -54,8 +54,8 @@
         }
     }
     'use strict';
-    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.8)
-    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.8 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
+    const ourTwitchAdSolutionsVersion = 142;// Used to prevent conflicts with outdated versions of the scripts (68.25.9)
+    console.log('[AD DEBUG] TwitchAdSolutions vaft Enhanced Offline v68.25.9 (channel memory + cross-tab offline + preferred quality, base 68.24.2) loading');
     if (typeof window.twitchAdSolutionsVersion !== 'undefined' && window.twitchAdSolutionsVersion >= ourTwitchAdSolutionsVersion) {
         console.log('[AD DEBUG] CONFLICT: vaft v' + ourTwitchAdSolutionsVersion + ' skipped — another script already active (v' + window.twitchAdSolutionsVersion + '). Remove duplicate scripts.');
         return;
@@ -558,6 +558,7 @@
                     ${useSignedOutBackupToken.toString()}
                     ${mayTryOtherBackupLogin.toString()}
                     ${switchBackupLogin.toString()}
+                    ${createCancellableFetch.toString()}
                     ${withTimeLimit.toString()}
                     ${beginBackupSearch.toString()}
                     ${endBackupSearch.toString()}
@@ -934,10 +935,11 @@
                                 // Liveness probe: guard missing match and network errors so the master
                                 // playlist request never hangs (Enhanced Offline reliability fix).
                                 if (streamInfo != null && streamInfo.EncodingsM3U8 != null) {
+                                    const probe = createCancellableFetch(realFetch);
                                     try {
                                         const probeUrl = streamInfo.EncodingsM3U8.match(/^https:.*\.m3u8$/m)?.[0];
                                         if (probeUrl) {
-                                            const probeResp = await withTimeLimit(realFetch(probeUrl));
+                                            const probeResp = await withTimeLimit(probe.fetch(probeUrl));
                                             // 68.25.5: a finished playlist still answers 200 for a while. When the streamer had already
                                             // restarted, the player was sent back to the finished broadcast. An ENDLIST or another
                                             // broadcast ID means this session is over.
@@ -950,6 +952,8 @@
                                     } catch {
                                         // Network error on probe — treat as dead cache, start a new session
                                         streamInfo = null;
+                                    } finally {
+                                        probe.cancel();
                                     }
                                 }
                                 if (streamInfo != null && streamInfo.EncodingsM3U8 != null) {
@@ -3273,13 +3277,16 @@
                     }
                     const isFullyCachedPlayerType = playerType != realPlayerType;
                     let keepAdLadenSession = false;
-                    const thisBackup = { type: playerType, askedAt: Date.now(), done: null };
+                    const thisBackup = { type: playerType, askedAt: Date.now(), done: null, cancel: () => {} };
                     const ask = (request) => {
                         thisBackup.askedAt = Date.now();
                         return answerOf(request);
                     };
                     const askBackup = async () => {
                     for (let i = 0; i < 2; i++) {
+                        const request = createCancellableFetch(realFetch);
+                        thisBackup.cancel = request.cancel;
+                        try {
                         // This caches the m3u8 if it doesn't have ads. If the already existing cache has ads it fetches a new version (second loop)
                         let isFreshM3u8 = false;
                         let encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType];
@@ -3318,7 +3325,7 @@
                                     if (parseBackupCandidate(realPlayerType).hasPlatformSuffix) {
                                         urlInfo.searchParams.set('player_type', parseBackupCandidate(realPlayerType).playerType);
                                     }
-                                    const encodingsM3u8Response = await ask(realFetch(urlInfo.href));
+                                    const encodingsM3u8Response = await ask(request.fetch(urlInfo.href));
                                     if (encodingsM3u8Response.status === 200) {
                                         encodingsM3u8 = streamInfo.BackupEncodingsM3U8Cache[playerType] = await ask(encodingsM3u8Response.text());
                                         streamInfo.BackupSessionStartedAt[playerType] = Date.now();
@@ -3358,7 +3365,7 @@
                         if (encodingsM3u8) {
                             try {
                                 const streamM3u8Url = getStreamUrlForResolution(encodingsM3u8, currentResolution, parseBackupCandidate(realPlayerType).hasPlatformSuffix);
-                                const streamM3u8Response = await ask(realFetch(streamM3u8Url));
+                                const streamM3u8Response = await ask(request.fetch(streamM3u8Url));
                                 if (streamM3u8Response.status == 200) {
                                     const m3u8Text = await ask(streamM3u8Response.text());
                                     if (isFreshM3u8 && noteSignedOutBackupResult(streamInfo, !!m3u8Text && m3u8Text.includes('#EXTINF'), 'no segments in the ' + realPlayerType + ' playlist')) {
@@ -3479,6 +3486,9 @@
                         if (isFreshM3u8) {
                             break;
                         }
+                        } finally {
+                            request.cancel();
+                        }
                     }
                     };
                     thisBackup.done = askBackup().catch((err) => { askingError = askingError || err; }).then(() => { asking.delete(thisBackup); });
@@ -3487,10 +3497,12 @@
                     await waitForBackups(playerTypeIndex);
                     if (askingError) {
                         searchOver = true;
+                        for (const one of asking) one.cancel();
                         throw askingError;
                     }
                 }
                 searchOver = true;
+                for (const one of asking) one.cancel();
                 if (loginSwitched && !loginReturned && !backupM3u8) {
                     returnFromOtherLogin();
                 } else if (loginSwitched && !loginReturned) {
@@ -4083,6 +4095,15 @@
     // backup tokens go out signed out unless that failed for this stream
     function useSignedOutBackupToken(streamInfo) {
         return BackupTokensSignedOut === true && !(streamInfo && (streamInfo.SignedInBackupFallback || streamInfo.SignedInBackupMode));
+    }
+    // 68.25.9: requests that can be cancelled. Giving up on one used to leave it open in the background until Twitch or the
+    // browser ended it. cancel() after an answer does nothing. Worker-serialized.
+    function createCancellableFetch(realFetch) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        return {
+            fetch: (url) => controller ? realFetch(url, { signal: controller.signal }) : realFetch(url),
+            cancel: () => { if (controller) controller.abort(); }
+        };
     }
     // 68.25.6: a request without an answer used to keep the player waiting for as long as the browser did: a frozen picture
     // in an ad break, or endless loading after a player reload. Rejects with isTimeLimit after TwitchAnswerLimitMs.
