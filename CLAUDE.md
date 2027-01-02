@@ -34,7 +34,7 @@ language.
    - Not in `@name`: the title stays `Twitch Adblocker Enhanced`, with no version number. Tampermonkey can treat a new
      name as a separate script.
    - Leave version numbers in the script's other comments alone. They record when something was changed.
-   - Add an entry at the top of `CHANGELOG.md`, in plain language.
+   - Add an entry at the top of `CHANGELOG.md`, in plain language. It is published after the merge, so write it for users.
 4. Run the tests again, and check that `git diff --stat` shows only the lines you meant to change.
 5. Open a pull request against `main` that says what changed and what was not tested. Do not push to `main` or merge
    it; the owner approves it.
@@ -42,6 +42,9 @@ language.
 The tests use simulated Twitch responses. Passing them does not prove that something works on live Twitch, so say that.
 
 ## After the owner merges
+
+The owner wants the changelog published after every merge. `.github/workflows/release.yml` does this: when the version went up,
+it publishes that version's `CHANGELOG.md` entry as a GitHub release. Check that it ran, and show the owner the changelog.
 
 The script header has `@updateURL` and `@downloadURL` lines pointing at `vaft-enhanced.user.js` on this repository's `main`
 branch. They only work while the repository is public. Check whether it is:

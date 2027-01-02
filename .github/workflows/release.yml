@@ -1,0 +1,35 @@
+name: Publish changelog
+
+# After a merge: publishes the changelog entry of a new version as a GitHub release. Does nothing when the version did not change.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish the changelog of this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node .github/release-notes.mjs version)"
+          node .github/release-notes.mjs notes > "$RUNNER_TEMP/notes.md"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "The changelog of $version is already published."
+            exit 0
+          fi
+          gh release create "v$version" --title "$version" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
