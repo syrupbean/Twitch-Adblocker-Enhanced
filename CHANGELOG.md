@@ -2,6 +2,30 @@
 
 What changed in each version of Twitch Adblocker Enhanced, newest first.
 
+## 68.25.10 (January 1, 2027)
+
+Went through the whole script for anything that was started and never finished:
+
+- Fixed a replay not starting when Twitch does not answer a request.
+- Other requests that Twitch never finishes are now cancelled too.
+- Slightly lower memory use while watching.
+
+## 68.25.9 (January 1, 2027)
+
+- Requests to Twitch that the script gives up on are now cancelled instead of staying open in the background.
+
+## 68.25.8 (January 1, 2027)
+
+- Far fewer requests to Twitch when nothing it offers works during an ad break.
+
+## 68.25.7 (January 1, 2027)
+
+- Faster recovery when Twitch is slow to answer during an ad break, and more often in full quality instead of 360p.
+
+## 68.25.6 (January 1, 2027)
+
+- Fixed the player getting stuck when Twitch does not answer a request. The script now moves on after 4 seconds, both during an ad break and when the player reloads.
+
 ## 68.25.5 (January 1, 2027)
 
 Bugs found by testing the whole script with raids, restarts, damaged data and long sessions:
