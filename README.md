@@ -2,8 +2,6 @@
 
 **Version 7.0**
 
-*Formerly "TwitchAdSolutions (vaft) — Enhanced Offline 68.19.13".*
-
 An enhanced community-maintained version of the TwitchAdSolutions `vaft` userscript, built on Helli24's work with additional playback recovery, stream-end detection, quality restoration, and reliability improvements.
 
 ## Quick install
